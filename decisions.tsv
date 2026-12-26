@@ -27,3 +27,6 @@ ts	phase	decision	why	evidence	result
 2026-12-26T02:01:19Z	review-safety	仅在本次限制与当前成员状态匹配时提前解禁	避免覆盖其他管理员禁言及编辑续期	internal/bot/review_test.go	权限变化、编辑、重复操作和部分失败均有测试，同期限同状态仍有歧义
 2026-12-26T02:01:19Z	review-tests	用模拟 HTTP 验证从长轮询到放行的全流程	不在真实群中触发处罚	cmd/adbot/review_test.go	本地全量验证通过，未测试真实 Telegram 客户端
 2026-12-26T02:01:19Z	review-linux	通过 SSH Agent 在两台 VPS 的临时目录实测	核验 Linux 环境与清理	docs/validation.md	补齐回放样例后 Debian 与 Ubuntu 各 33 项通过，已清理临时文件和连接
+2026-12-26T02:13:54Z	review-default	按用户要求将复核默认改成自动挂起 30 天	短禁言结束前可能没有管理员到场	internal/bot/settings.go	保留观察和仅删除上限，明确广告的独立复犯计时不变
+2026-12-26T02:13:54Z	review-recovery	按机器人和群保存最小挂起记录	十分钟卡片和内存记录无法支持长期放行	internal/bot/holds.go	写入失败不禁言，响应丢失仍保留解禁入口，重启后核对实时限制
+2026-12-26T02:13:54Z	review-verify	以时间戳模拟长期复核和消息过期	无需真实处罚或等待一个月	internal/bot/holds_test.go	默认 30 天和显式 7 天、跨重启放行、编辑和 48 小时边界通过，本地完整检查通过
