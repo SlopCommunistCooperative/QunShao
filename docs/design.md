@@ -43,13 +43,19 @@ if enabled { enforce(decision) }
 
 ## 人工复核
 
-选择群内回复卡，管理员能直接查看原消息。代价是全群可见，且机器人需要发言权限。[sendMessage](https://core.telegram.org/bots/api#sendmessage) 指定原消息、同一话题和严格回复，卡片只列出规则理由。原文已删除导致发卡失败时，不启动临时禁言。保持单进程顺序处理，每群最多 16 个待处理记录，同一发送者限一条。内存只增加群号、原消息号、发送者、卡片号、期限和操作开关。
+选择群内回复卡，管理员能直接查看原消息。代价是全群可见，且机器人需要发言权限。[sendMessage](https://core.telegram.org/bots/api#sendmessage) 指定原消息、同一话题和严格回复，不重复发布用户内容。原文已删除导致发卡失败时，不启动临时禁言。每群最多 16 张短期卡片、512 条挂起记录，同一发送者限一条。
 
-1. 仅 `review` 进入[复核流程](../internal/bot/review.go)。观察模式或关闭复核时只记日志。`hold` 在发卡后重新核验普通成员身份与权限，再执行一次五分钟禁言。禁言后保留放行和确认广告两个选项，刷新十分钟期限。
-2. [CallbackQuery](https://core.telegram.org/bots/api#callbackquery) 携带的动作可被伪造。只接受本机器人发送且可访问的本群卡片，用群号和卡片号找服务端记录。按钮只传动作名。核对未过期、同批无更新版本、近期记录仍为复核，再查操作者、机器人和目标当前身份。对拒绝、成功和失败均尝试 [answerCallbackQuery](https://core.telegram.org/bots/api#answercallbackquery)。
-3. 放行时仅在本次已成功禁言，目标仍在群、仍受限、不能发送消息且 `until_date` 与本地未到期时间完全一致时才解除。还要求管理员与机器人有相应权限。Bot API 的 [ChatMemberRestricted](https://core.telegram.org/bots/api#chatmemberrestricted) 没有执行者字段，不能区分另一个管理员恰好设置相同期限和状态的情况。权限查询和实际操作之间也存在时间差。
-4. 确认广告仅删除这一条，不计复犯。放行或删帖成功再保存指纹。删除失败可以重试。处罚已完成但保存失败时提示人工补标。先移除内存记录，再用 [editMessageText](https://core.telegram.org/bots/api#editmessagetext) 去掉按钮。更新卡片失败也不会再次执行。
-5. 编辑使旧卡作废，重新评估时沿用仍匹配的禁言期限。若编辑后明确违规可删除，不再叠加处罚。过期或重启不默认定性，Telegram 按原期限解除禁言。清理过期卡片的网络调用每轮合计最多等待三秒，界面可能残留失效按钮。
+1. 仅 `review` 进入[复核流程](../internal/bot/review.go)。默认 `hold`。观察模式或关闭复核时只记日志。发卡后重新核验普通成员身份与权限，允许禁言时自动挂起 30 天。期限可选 1 至 365 天，避免触发 [restrictChatMember](https://core.telegram.org/bots/api#restrictchatmember) 的永久限制语义。
+2. [CallbackQuery](https://core.telegram.org/bots/api#callbackquery) 携带的动作可被伪造。只接受本机器人发送且可访问的本群卡片，用群号和卡片号找服务端记录。按钮只传动作名。检查有效期、同批更新、可见原消息版本、操作者、机器人和目标当前身份。短期卡片还要求近期记录仍为复核。对拒绝、成功和失败均尝试 [answerCallbackQuery](https://core.telegram.org/bots/api#answercallbackquery)。
+3. 提前解除要求有本次禁言记录，目标仍在群、仍受限、不能发送消息且 `until_date` 与本地未到期时间一致。还要求管理员与机器人有相应权限。Bot API 的 [ChatMemberRestricted](https://core.telegram.org/bots/api#chatmemberrestricted) 没有执行者字段，不能区分另一个管理员恰好设置相同期限和状态的情况。权限查询和实际操作之间也存在时间差。
+4. 确认广告只尝试删除这一条，不计复犯。按首次发送时间判断，达到 [48 小时](https://core.telegram.org/bots/api#deletemessage) 时仅保存标签并提示手动删除。其他删帖失败可以重试。处罚已完成但纠错保存失败时提示人工补标。移除复核记录后用 [editMessageText](https://core.telegram.org/bots/api#editmessagetext) 去掉按钮。
+5. 编辑使旧判断失效。仍需复核时换卡，沿用仍匹配的期限。其他情况只保留本次解禁入口，放行不写旧标签。若编辑后明确违规可删除，不再叠加处罚。到期不默认定性，由 Telegram 按原期限解除禁言。
+
+### 挂起恢复
+
+[挂起索引](../internal/bot/holds.go)按机器人和群号拆分，包含原消息、卡片、发送者编号、时间及纠错指纹。每次变更写入私有临时文件后原子替换。写入失败不发起禁言。Telegram 明确拒绝时撤销挂起记录，响应丢失时保留放行入口，实际解禁仍须核对当前限制。网络调用和本地文件之间没有事务保证，磁盘故障或停机跨过编辑通知时应人工核实。
+
+恢复只对仍启用复核和禁言的群生效。挂起期限与禁言一致，不依赖短期行为记录。未禁言的卡片只驻内存，最长十分钟。每轮清理过期卡片的网络调用合计最多等待三秒，界面可能残留失效按钮。
 
 ## 判定过程
 
