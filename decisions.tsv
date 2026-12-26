@@ -1,2 +1,6 @@
 ts	phase	decision	why	evidence	result
 2026-12-26T00:20:29Z	frame	从空仓库建立本地验证计划	交付含多项独立产物	docs/plan.md	已记录验收场景
+2026-12-26T00:26:48Z	design	选择单进程顺序判定	小群中按到达顺序替换编辑比异步回填更易核对	docs/design.md	选 A，保留按消息号纠错
+2026-12-26T00:26:48Z	privacy	线上按群显式开启 ML 和 OCR	平台许可也约束模型部署	https://telegram.org/tos/content-licensing	禁止默认回收训练样本
+2026-12-26T00:26:48Z	guard	仅确认删除后累计明确正文违规	防止 API 失败和同一消息重复触发升级	internal/guard/guard_test.go	go test 与 go vet 通过
+2026-12-26T00:26:48Z	guard	对归一结果再处理一次组合变体	拆字和谐音同时出现时首轮未覆盖	internal/guard/guard_test.go	Unicode 用例从 review 修正为 delete
