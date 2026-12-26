@@ -228,3 +228,44 @@ func TestSettings(t *testing.T) {
 		env[k] = original
 	}
 }
+
+func TestFeedbackDistinguishesBlankMedia(t *testing.T) {
+	sticker := func(id int64, key string) *telegram.Message {
+		m := example(id)
+		m.Text = ""
+		m.Sticker = &telegram.Sticker{FileID: key}
+		return m
+	}
+	cmd := example(2)
+	cmd.From.ID = 1
+	cmd.Text = "/adspam"
+	cmd.ReplyToMessage = sticker(1, "first")
+	f := &fake{updates: []telegram.Update{
+		{UpdateID: 1, Message: cmd.ReplyToMessage},
+		{UpdateID: 2, Message: cmd},
+		{UpdateID: 3, Message: sticker(3, "second")},
+		{UpdateID: 4, Message: sticker(4, "first")},
+	}}
+	run(t, f, "delete")
+	if len(f.actions) != 2 || f.actions[1] != "delete" {
+		t.Fatal(f.actions)
+	}
+}
+
+func TestGroupIsolation(t *testing.T) {
+	f := &fake{}
+	cfg := Settings{Mode: "observe", ScanBio: true, Chats: map[int64]bool{-100: false, -200: true}, LabelsPath: filepath.Join(t.TempDir(), "labels.json")}
+	scores := 0
+	b, err := New(f, cfg, func(string) float64 { scores++; return 0 })
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := example(1)
+	if err = b.handle(context.Background(), m, false); err != nil || scores != 0 {
+		t.Fatal(err, scores)
+	}
+	m.Chat.ID = -200
+	if err = b.handle(context.Background(), m, false); err != nil || scores == 0 || f.chats != 2 {
+		t.Fatal(err, scores, f.chats)
+	}
+}

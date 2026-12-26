@@ -33,6 +33,7 @@ type Event struct {
 	OCR      string   `json:"ocr,omitempty"`
 	QR       []string `json:"qr,omitempty"`
 	Forward  string   `json:"forward,omitempty"`
+	MediaKey string   `json:"media_key,omitempty"`
 }
 
 type Decision struct {
@@ -60,9 +61,13 @@ func New(score func(string) float64, labels *Labels) *Engine {
 }
 
 func signature(ev Event) string {
-	data, _ := json.Marshal([]any{ev.ChatID, ev.Actor, ev.Text, ev.Links, ev.Profile, ev.Username, ev.Bio, ev.OCR, ev.QR, ev.Forward})
+	data, _ := json.Marshal([]any{ev.ChatID, ev.Actor, ev.Text, ev.Links, ev.Profile, ev.Username, ev.Bio, ev.OCR, ev.QR, ev.Forward, ev.MediaKey})
 	hash := sha256.Sum256(data)
 	return hex.EncodeToString(hash[:])
+}
+
+func (e *Engine) Expire(now int64) {
+	e.recent = slices.DeleteFunc(e.recent, func(r record) bool { return now-r.at > 1800 })
 }
 
 func (e *Engine) Judge(ev Event) Decision {
@@ -133,7 +138,7 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 		r.pitch = true
 	}
 	if len(body.target) <= 256 {
-		r.target = body.target
+		r.target = strings.Clone(body.target)
 	}
 	history := e.history(*r)
 	if history.shared {
@@ -157,7 +162,7 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 		d.Action = Delete
 	default:
 		if utf8.RuneCountInString(ev.Text) <= 80 {
-			r.fragment = ev.Text
+			r.fragment = strings.Clone(ev.Text)
 		}
 	}
 	if d.CanEscalate && history.strikes > 0 {

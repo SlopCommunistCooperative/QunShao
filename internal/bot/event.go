@@ -16,12 +16,15 @@ type profile struct {
 	expires time.Time
 }
 
-func (b *Bot) bio(ctx context.Context, id int64) string {
+type profileKey struct{ chat, actor int64 }
+
+func (b *Bot) bio(ctx context.Context, chat, id int64) string {
 	if !b.cfg.ScanBio {
 		return ""
 	}
 	now := time.Now()
-	if p, ok := b.profiles[id]; ok && now.Before(p.expires) {
+	key := profileKey{chat, id}
+	if p, ok := b.profiles[key]; ok && now.Before(p.expires) {
 		return p.bio
 	}
 	if len(b.profiles) >= 1024 {
@@ -35,7 +38,7 @@ func (b *Bot) bio(ctx context.Context, id int64) string {
 		p.bio = strings.TrimSpace(c.Bio + " " + c.Description)
 		p.expires = now.Add(10 * time.Minute)
 	}
-	b.profiles[id] = p
+	b.profiles[key] = p
 	return p.bio
 }
 
@@ -66,7 +69,15 @@ func (b *Bot) event(ctx context.Context, m *telegram.Message, at int64, edited b
 	} else {
 		ev.Actor, ev.Profile, ev.Username = m.From.ID, strings.TrimSpace(m.From.FirstName+" "+m.From.LastName), m.From.Username
 	}
-	ev.Bio = b.bio(ctx, ev.Actor)
+	ev.Bio = b.bio(ctx, ev.ChatID, ev.Actor)
+	switch {
+	case m.Document != nil:
+		ev.MediaKey = m.Document.FileID
+	case m.Sticker != nil:
+		ev.MediaKey = m.Sticker.FileID
+	case len(m.Photo) > 0:
+		ev.MediaKey = m.Photo[len(m.Photo)-1].FileID
+	}
 	if f := m.ForwardOrigin; f != nil {
 		switch {
 		case f.Chat != nil:

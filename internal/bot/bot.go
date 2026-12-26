@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"strings"
 	"time"
 
@@ -29,7 +30,7 @@ type Bot struct {
 	cfg      Settings
 	self     telegram.User
 	engines  map[int64]*guard.Engine
-	profiles map[int64]profile
+	profiles map[profileKey]profile
 }
 
 func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
@@ -37,7 +38,7 @@ func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read labels: %w", err)
 	}
-	b := &Bot{api: api, cfg: cfg, engines: map[int64]*guard.Engine{}, profiles: map[int64]profile{}}
+	b := &Bot{api: api, cfg: cfg, engines: map[int64]*guard.Engine{}, profiles: map[profileKey]profile{}}
 	for id, ml := range cfg.Chats {
 		if ml {
 			b.engines[id] = guard.New(score, labels)
@@ -70,9 +71,17 @@ func (b *Bot) Run(ctx context.Context) error {
 	b.self = self
 	slog.Info("bot ready", "name", self.Username, "groups", len(b.engines), "mode", b.cfg.Mode)
 	var offset int64
+	var cleanup time.Time
 	delay := time.Second
 	for ctx.Err() == nil {
 		updates, err := b.api.Updates(ctx, offset)
+		if now := time.Now(); now.After(cleanup) {
+			maps.DeleteFunc(b.profiles, func(_ profileKey, p profile) bool { return now.After(p.expires) })
+			for _, e := range b.engines {
+				e.Expire(now.Unix())
+			}
+			cleanup = now.Add(time.Minute)
+		}
 		if err != nil {
 			var apiErr *telegram.APIError
 			if errors.As(err, &apiErr) && (apiErr.Code == 401 || apiErr.Code == 409) {
