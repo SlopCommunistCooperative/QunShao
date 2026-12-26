@@ -23,4 +23,4 @@ go test -cpu=1 -run '^$' -bench BenchmarkJudge -benchtime=1s -cpuprofile=data/gu
 go tool pprof -top data/guard.prof
 ```
 
-脚本要求 Go、awk 和 BSD 或 GNU 的 `/usr/bin/time`。本机[五轮结果](bench-macos.txt)与[单独采样](profile-macos.txt)分开保存。
+完整脚本要求 Go 和 awk。Linux 发布包解压后在 adbot 目录运行 `./scripts/replay-benchmark.sh`，无需 Go、Python、令牌或网络。优先用 GNU time，缺失时每 20 毫秒读取一次进程的 VmHWM，采样结果可能偏低。本机[五轮结果](bench-macos.txt)与[单独采样](profile-macos.txt)分开保存。
