@@ -1,0 +1,130 @@
+go version go1.26.1 darwin/arm64
+ 8:35  up 2 days, 15:15, 1 user, load averages: 3.62 4.39 3.98
+goos: darwin
+goarch: arm64
+pkg: adguardbot/internal/model
+cpu: Apple M1
+BenchmarkScore 	  434614	      2765 ns/op	     994 B/op	       5 allocs/op
+BenchmarkScore 	  432381	      2805 ns/op	     993 B/op	       5 allocs/op
+BenchmarkScore 	  432741	      2764 ns/op	     993 B/op	       5 allocs/op
+BenchmarkScore 	  437241	      2763 ns/op	     993 B/op	       5 allocs/op
+BenchmarkScore 	  432325	      2799 ns/op	     993 B/op	       5 allocs/op
+PASS
+ok  	adguardbot/internal/model	7.412s
+goos: darwin
+goarch: arm64
+pkg: adguardbot/internal/guard
+cpu: Apple M1
+BenchmarkJudge 	   10000	    102233 ns/op	    5364 B/op	      38 allocs/op
+BenchmarkJudge 	   10000	    102736 ns/op	    5364 B/op	      38 allocs/op
+BenchmarkJudge 	   10000	    103458 ns/op	    5364 B/op	      38 allocs/op
+BenchmarkJudge 	   10000	    103161 ns/op	    5364 B/op	      38 allocs/op
+BenchmarkJudge 	   10000	    103972 ns/op	    5364 B/op	      38 allocs/op
+PASS
+ok  	adguardbot/internal/guard	5.542s
+goos: darwin
+goarch: arm64
+pkg: adguardbot/internal/media
+cpu: Apple M1
+BenchmarkScanQR 	    2188	    547120 ns/op	  208712 B/op	     157 allocs/op
+BenchmarkScanQR 	    2160	    548884 ns/op	  208712 B/op	     157 allocs/op
+BenchmarkScanQR 	    2199	    547974 ns/op	  208712 B/op	     157 allocs/op
+BenchmarkScanQR 	    2172	    548842 ns/op	  208712 B/op	     157 allocs/op
+BenchmarkScanQR 	    2174	    548917 ns/op	  208712 B/op	     157 allocs/op
+PASS
+ok  	adguardbot/internal/media	7.409s
+        0.67 real         0.28 user         0.03 sys
+            15532032  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1189  page reclaims
+                   2  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                  11  signals received
+                   2  voluntary context switches
+                 257  involuntary context switches
+          4362494321  instructions retired
+           888713164  cycles elapsed
+             9961976  peak memory footprint
+8000 decisions, 0 errors
+        0.27 real         0.25 user         0.02 sys
+            15286272  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1175  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   9  signals received
+                   1  voluntary context switches
+                 125  involuntary context switches
+          4347995506  instructions retired
+           877885349  cycles elapsed
+             9716216  peak memory footprint
+8000 decisions, 0 errors
+        0.27 real         0.25 user         0.02 sys
+            15384576  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1182  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   9  signals received
+                   1  voluntary context switches
+                 205  involuntary context switches
+          4338779290  instructions retired
+           875597250  cycles elapsed
+             9798112  peak memory footprint
+8000 decisions, 0 errors
+        0.29 real         0.25 user         0.02 sys
+            15417344  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1184  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                  10  signals received
+                   4  voluntary context switches
+                 354  involuntary context switches
+          4347678745  instructions retired
+           879381416  cycles elapsed
+             9830928  peak memory footprint
+8000 decisions, 0 errors
+        0.27 real         0.25 user         0.02 sys
+            15417344  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1185  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   9  signals received
+                   1  voluntary context switches
+                 182  involuntary context switches
+          4344808155  instructions retired
+           878079855  cycles elapsed
+             9748936  peak memory footprint
+8000 decisions, 0 errors

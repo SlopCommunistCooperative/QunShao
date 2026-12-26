@@ -20,3 +20,35 @@ if enabled { enforce(decision) }
 |B 异步补充图片|依赖版本检查|队列、过期管理|迟到结果可能对应已编辑消息|需额外模拟乱序|
 
 选 A。采纳 B 按事件号记录纠错的方式。两者都将单独的模型高分与强制处罚分开。图片限时处理，适用于小群。Telegram 已送达本机但尚未处理的编辑，或检查后才发生的变更，无法与删除组成事务。两个独立草图由同一模型生成，无异族模型交叉裁决，由主会话核对。验证从真实模型分数、离线重放和模拟 HTTP 开始。
+
+## 攻击场景与依据
+
+|场景与资料|本项目的处理|
+|---|---|
+|[北京警方的兼职刷单预警](https://www.bj148.org/ztk/2025nzt/fazxd/sqfzjn/202507/t20250729_1676138.html)描述小额返佣、同伙晒收益和后续转账引导|把高收益、任务、拉群话术与目标组合。两分钟内不同账号推同一目标会增加复核证据。无法判断转账记录真实性。|
+|[Bitdefender 对 Telegram 假验证二维码的分析](https://www.bitdefender.com/en-us/blog/hotforsecurity/telegram-qr-code-scam-account-takeover)提示伪装成验证操作的授权诱导|提取二维码文本、登录深链、按钮和隐藏 URL，结合凭证请求、风险通知等判断。普通二维码只复核，不打开目标。|
+|[Sliverkiss/telegram-antispam](https://github.com/Sliverkiss/telegram-antispam) 将简介、签名和复核结合；[Telegram-No-Linking-Bot](https://github.com/yesanqian/Telegram-No-Linking-Bot) 重点处理链接与频道|昵称带广告但只发贴纸也查资料。资料缺失不推定违规。普通文档链接、个人博客或转发来源单独出现时不能作为封禁依据。|
+|伪客服索取验证码、钱包助记词，转发推广频道，先发正常消息再编辑|识别凭证诱导，从更新里提取可见转发者、按钮文字及链接，重判编辑。识别的是可疑话术，无法核实账号所有权或还原外部页面。|
+
+这些来源用于梳理风险场景，不提供发生频率或实群准确率。未抓取群历史或导入其他机器人的用户黑名单。
+
+## Telegram 边界
+
+- [Update](https://core.telegram.org/bots/api#update) 仅订阅 `message`、`edited_message`。同批相同群号与消息号取最后一版。只处理时间不早于本机 120 秒、也不超前 30 秒的消息或编辑。无通用群历史回读，未见的编辑、私聊和离线积压可能遗漏。
+- [Message](https://core.telegram.org/bots/api#message) 中的 `sender_chat` 优先于兼容用的 `from`。不处罚匿名群管理身份，不对频道所有者调用封禁接口。跳过关联频道自动转发、普通机器人账号和非群聊。检查文本、说明、贴纸、照片和文件，未做视频逐帧、语音转写、头像识别或成员入群扫描。
+- [MessageEntity](https://core.telegram.org/bots/api#messageentity) 的偏移以 UTF-16 单元计。`text_link` 直接取目标，提取 [InlineKeyboardButton](https://core.telegram.org/bots/api#inlinekeyboardbutton) 的 URL、登录或 Web App 地址。可见昵称取自当前消息，不支持历史昵称追溯。
+- [getChat](https://core.telegram.org/bots/api#getchat) 可能无法访问用户私聊资料。[ChatFullInfo](https://core.telegram.org/bots/api#chatfullinfo) 的简介为可选值。按群和发送者缓存，成功 10 分钟，失败 1 分钟，最多 1,024 项。缓存期间资料变化有延迟。没有跨群用户画像。
+- 执行前用 [getChatMember](https://core.telegram.org/bots/api#getchatmember) 检查机器人的删除权限，用户必须明确是普通成员。查询失败、群主、管理员、已限制或已退出者均跳过。频道只核验机器人权限。普通群只尝试删除，升级动作限超级群。Telegram 还会限制[删除时效](https://core.telegram.org/bots/api#deletemessage)和[禁言期限](https://core.telegram.org/bots/api#restrictchatmember)。
+- 更新按序处理，下一轮以偏移量确认。只在删除成功后计分。接口调用没有跨请求事务，权限或消息在请求之间仍可能变化。进程异常退出后末批可能重放，先前已删除的消息再次删除失败不会记分。程序不恢复被删内容。
+
+## 判定过程
+
+[guard](../internal/guard/guard.go) 按群维护短期记录。每个账号最多拼接 60 秒内最近 3 个短片段，比较第一个可识别的联系目标。跨账号判断只覆盖 120 秒内的相同目标。识别不了分散到不同落地页或私聊完成的协作。反诈警告、讨论和求证有保护规则，攻击者也可能利用这类短语绕过检测。
+
+单独模型得分达到 0.90 可进入复核。推广主题、诱导动作、目标同时出现且模型达到 0.93 才能走该组合的删帖分支。两个账号推同一目标且有相关推广证据时，模型 0.85 可作为辅助条件。明确风险话术与目标或诱导动作组合也可独立命中。日志分数是正文、资料及命中分段的最高分，未启用模型时为 0，不表示判定置信度。
+
+## 模型选择
+
+[中文垃圾过滤的多级片段研究](https://cips-cl.org/static/anthology/CCL-2014/CCL-14-098.pdf)提供了字符片段与线性模型的比较思路。本项目选择二值字符 1 至 3 元特征和逻辑回归，便于直接导出稀疏权重，避免分词依赖。朴素贝叶斯适合作为简单基线，相邻片段重叠会重复贡献证据。线性 SVM 需另行解释决策距离。Transformer 需要更多运行时和模型资源。本仓库只实测所交付模型，没有算法间性能排名。
+
+[UCI](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) 有带标签的英文短信，[Tatoeba](https://tatoeba.org/en/downloads) 有可署名使用的普通话例句。中文推广正例以合成为主。检索到的 [Matters 中文语料](https://huggingface.co/datasets/thematters/matters-spam) 标注了非商业与禁止演绎条款，未纳入。来源与处理见[数据清单](../training/NOTICE.md)。

@@ -1,0 +1,17 @@
+File: guard.test
+Type: cpu
+Time: 2026-12-26 08:36:09 CST
+Duration: 1.24s, Total samples = 960ms (77.69%)
+Showing nodes accounting for 780ms, 81.25% of 960ms total
+Showing top 10 nodes out of 128
+      flat  flat%   sum%        cum   cum%
+     280ms 29.17% 29.17%      520ms 54.17%  regexp.(*Regexp).tryBacktrack
+     140ms 14.58% 43.75%      140ms 14.58%  runtime.madvise
+     100ms 10.42% 54.17%      100ms 10.42%  regexp.(*bitState).shouldVisit (inline)
+      70ms  7.29% 61.46%       70ms  7.29%  unicode/utf8.decodeRuneInStringSlow
+      60ms  6.25% 67.71%      130ms 13.54%  regexp.(*inputString).step
+      40ms  4.17% 71.88%       40ms  4.17%  internal/runtime/atomic.(*UnsafePointer).Load
+      30ms  3.12% 75.00%       30ms  3.12%  unicode.is16
+      20ms  2.08% 77.08%       30ms  3.12%  adguardbot/internal/guard.(*Engine).history
+      20ms  2.08% 79.17%       20ms  2.08%  regexp.(*bitState).push (inline)
+      20ms  2.08% 81.25%       20ms  2.08%  runtime.memmove
