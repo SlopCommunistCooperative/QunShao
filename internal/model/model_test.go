@@ -8,33 +8,35 @@ import (
 	"testing"
 )
 
-func TestPythonParity(t *testing.T) {
-	raw, err := os.ReadFile("probes.json")
+func checkParity(t *testing.T, modelPath, probesPath string, minRows int) {
+	t.Helper()
+	m, err := Load(modelPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var probes []struct {
+	raw, err := os.ReadFile(probesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
 		Text       string
 		Normalized string
 		Score      float64
 	}
-	if err := json.Unmarshal(raw, &probes); err != nil || len(probes) < 10 {
-		t.Fatalf("missing parity vectors: %v", err)
+	if err := json.Unmarshal(raw, &rows); err != nil || len(rows) < minRows {
+		t.Fatalf("expected at least %d parity vectors, got %d, error %v", minRows, len(rows), err)
 	}
-	for _, path := range []string{"", "model.json"} {
-		m, err := Load(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, p := range probes {
-			if got := Normalize(p.Text); got != p.Normalized {
-				t.Errorf("normalize %q: got %q, want %q", p.Text, got, p.Normalized)
-			}
-			if got := m.Score(p.Text); math.Abs(got-p.Score) > 1e-12 {
-				t.Errorf("score %q: got %.15f, want %.15f", p.Text, got, p.Score)
-			}
+	for i, row := range rows {
+		if Normalize(row.Text) != row.Normalized || math.Abs(m.Score(row.Text)-row.Score) > 1e-12 {
+			t.Fatalf("cross-language mismatch for vector %d", i)
 		}
 	}
+	t.Logf("%d Python and Go vectors matched", len(rows))
+}
+
+func TestPythonParity(t *testing.T) {
+	checkParity(t, "", "probes.json", 10)
+	checkParity(t, "model.json", "probes.json", 10)
 }
 
 func TestRejectInvalidModel(t *testing.T) {
@@ -77,4 +79,12 @@ func BenchmarkScore(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		m.Score(samples[i%len(samples)])
 	}
+}
+
+func TestLocalTrainingParity(t *testing.T) {
+	directory := os.Getenv("MODEL_PARITY_DIR")
+	if directory == "" {
+		t.Skip("set MODEL_PARITY_DIR for full corpus comparison")
+	}
+	checkParity(t, filepath.Join(directory, "model.json"), filepath.Join(directory, "probes.json"), 11)
 }

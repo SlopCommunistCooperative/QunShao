@@ -161,6 +161,11 @@ def main():
     parser.add_argument("--output", type=Path, default=DATA / "model.json")
     parser.add_argument("--report", type=Path, default=DATA / "evaluation.md")
     parser.add_argument("--probes", type=Path, default=DATA / "probes.json")
+    parser.add_argument(
+        "--all-probes",
+        action="store_true",
+        help="include all local samples in the probe file",
+    )
     args = parser.parse_args()
     rows = [
         json.loads(line)
@@ -179,11 +184,12 @@ def main():
     digest = hashlib.sha256(raw).hexdigest()
     report = evaluate(model, rows, digest)
     args.report.write_text(report, encoding="utf-8")
+    probes = PROBES + [row["text"] for row in rows] if args.all_probes else PROBES
     dump(
         args.probes,
         [
             {"text": text, "normalized": normalize(text), "score": score(model, text)}
-            for text in PROBES
+            for text in probes
         ],
     )
     print(report)
