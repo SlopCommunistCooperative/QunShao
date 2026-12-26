@@ -23,6 +23,10 @@ type API interface {
 	Mute(context.Context, int64, int64, int64) error
 	Ban(context.Context, int64, int64) error
 	Send(context.Context, int64, string) error
+	SendReview(context.Context, int64, int64, int64, string, [][]telegram.InlineButton) (int64, error)
+	EditReview(context.Context, int64, int64, string, [][]telegram.InlineButton) error
+	Answer(context.Context, string, string) error
+	Unmute(context.Context, int64, int64) error
 }
 
 type Bot struct {
@@ -31,6 +35,7 @@ type Bot struct {
 	self     telegram.User
 	engines  map[int64]*guard.Engine
 	profiles map[profileKey]profile
+	reviews  map[int64]map[int64]*review
 }
 
 func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
@@ -39,7 +44,9 @@ func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
 		return nil, fmt.Errorf("read labels: %w", err)
 	}
 	b := &Bot{api: api, cfg: cfg, engines: map[int64]*guard.Engine{}, profiles: map[profileKey]profile{}}
+	b.reviews = make(map[int64]map[int64]*review)
 	for id, ml := range cfg.Chats {
+		b.reviews[id] = make(map[int64]*review)
 		if ml {
 			b.engines[id] = guard.New(score, labels)
 		} else {
@@ -69,7 +76,7 @@ func (b *Bot) Run(ctx context.Context) error {
 		return errors.New("invalid bot identity")
 	}
 	b.self = self
-	slog.Info("bot ready", "name", self.Username, "groups", len(b.engines), "mode", b.cfg.Mode)
+	slog.Info("bot ready", "name", self.Username, "groups", len(b.engines), "mode", b.cfg.Mode, "review", b.cfg.ReviewMode)
 	var offset int64
 	var cleanup time.Time
 	delay := time.Second
@@ -80,6 +87,7 @@ func (b *Bot) Run(ctx context.Context) error {
 			for _, e := range b.engines {
 				e.Expire(now.Unix())
 			}
+			b.expireReviews(ctx, now.Unix())
 			cleanup = now.Add(time.Minute)
 		}
 		if err != nil {
@@ -103,14 +111,11 @@ func (b *Bot) Run(ctx context.Context) error {
 			if u.UpdateID < offset || ctx.Err() != nil {
 				continue
 			}
-			m, edited := message(u)
-			if m != nil && !superseded(m, updates[i+1:]) {
-				if err = b.handle(ctx, m, edited); err != nil {
-					slog.Warn("update failed", "chat", m.Chat.ID, "message", m.MessageID, "error", err)
-					if pause := telegram.RetryAfter(err); pause > 0 {
-						if err = wait(ctx, pause); err != nil {
-							return err
-						}
+			if err = b.process(ctx, u, updates[i+1:]); err != nil {
+				slog.Warn("update failed", "update", u.UpdateID, "error", err)
+				if pause := telegram.RetryAfter(err); pause > 0 {
+					if err = wait(ctx, pause); err != nil {
+						return err
 					}
 				}
 			}
@@ -118,6 +123,18 @@ func (b *Bot) Run(ctx context.Context) error {
 		}
 	}
 	return ctx.Err()
+}
+
+func (b *Bot) process(ctx context.Context, u telegram.Update, tail []telegram.Update) error {
+	if q := u.CallbackQuery; q != nil {
+		text, err := b.callback(ctx, q, tail)
+		return errors.Join(err, b.api.Answer(ctx, q.ID, text))
+	}
+	m, edited := message(u)
+	if m == nil || superseded(m, tail) {
+		return nil
+	}
+	return b.handle(ctx, m, edited)
 }
 
 func message(u telegram.Update) (*telegram.Message, bool) {
@@ -141,6 +158,15 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 	engine, ok := b.engines[m.Chat.ID]
 	if !ok || (m.Chat.Type != "group" && m.Chat.Type != "supergroup") || m.IsAutomaticForward || m.MessageID <= 0 {
 		return nil
+	}
+	previous := b.reviews[m.Chat.ID][m.MessageID]
+	if previous != nil {
+		if !edited {
+			return nil
+		}
+		if err := b.closeReview(ctx, previous, "原消息已编辑，旧卡失效。已有禁言保留至到期。"); err != nil {
+			slog.Warn("cancel review", "chat", m.Chat.ID, "message", m.MessageID, "error", err)
+		}
 	}
 	if m.SenderChat != nil {
 		if m.SenderChat.ID >= 0 || m.SenderChat.ID == m.Chat.ID || m.SenderChat.Type != "channel" {
@@ -171,10 +197,13 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 		return nil
 	}
 	slog.Info("decision", "chat", ev.ChatID, "message", ev.ID, "action", d.Action, "score", fmt.Sprintf("%.3f", d.Score), "reasons", d.Reasons)
-	if b.cfg.Mode == "observe" || d.Action == guard.Review || !fresh(at) {
+	if b.cfg.Mode == "observe" || !fresh(at) {
 		return nil
 	}
-	return b.enforce(ctx, ev, m.Chat.Type, d, engine)
+	if d.Action == guard.Review {
+		return b.openReview(ctx, m, ev, d, previous)
+	}
+	return b.enforce(ctx, ev, m.Chat.Type, d, engine, previous)
 }
 
 func fresh(at int64) bool {

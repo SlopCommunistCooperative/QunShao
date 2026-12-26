@@ -13,23 +13,31 @@ import (
 	"adguardbot/internal/telegram"
 )
 
-func (b *Bot) enforce(ctx context.Context, ev guard.Event, kind string, d guard.Decision, engine *guard.Engine) error {
-	me, err := b.api.Member(ctx, ev.ChatID, b.self.ID)
+func (b *Bot) moderationMembers(ctx context.Context, chat, actor int64) (me, target telegram.Member, err error) {
+	me, err = b.api.Member(ctx, chat, b.self.ID)
+	if err != nil {
+		return me, target, err
+	}
+	if me.User.ID != b.self.ID || me.Status != "administrator" || !me.CanDeleteMessages {
+		return me, target, errors.New("bot lacks delete permission")
+	}
+	if actor > 0 {
+		target, err = b.api.Member(ctx, chat, actor)
+		if err == nil && (target.User.ID != actor || target.User.IsBot) {
+			err = errors.New("unexpected member identity")
+		}
+	}
+	return me, target, err
+}
+
+func (b *Bot) enforce(ctx context.Context, ev guard.Event, kind string, d guard.Decision, engine *guard.Engine, previous *review) error {
+	me, target, err := b.moderationMembers(ctx, ev.ChatID, ev.Actor)
 	if err != nil {
 		return err
 	}
-	if me.User.ID != b.self.ID || me.Status != "administrator" || !me.CanDeleteMessages {
-		return errors.New("bot lacks delete permission")
-	}
-	if ev.Actor > 0 {
-		target, err := b.api.Member(ctx, ev.ChatID, ev.Actor)
-		if err != nil {
-			return err
-		}
-		if target.User.ID != ev.Actor || target.Status != "member" || target.User.IsBot {
-			slog.Info("protected or inactive sender", "chat", ev.ChatID, "message", ev.ID)
-			return nil
-		}
+	if ev.Actor > 0 && target.Status != "member" && !previous.matchesMute(target) {
+		slog.Info("protected or inactive sender", "chat", ev.ChatID, "message", ev.ID)
+		return nil
 	}
 	if !fresh(ev.Time) {
 		return nil
@@ -37,8 +45,11 @@ func (b *Bot) enforce(ctx context.Context, ev guard.Event, kind string, d guard.
 	if err = b.api.Delete(ctx, ev.ChatID, ev.ID); err != nil {
 		return fmt.Errorf("delete: %w", err)
 	}
-	engine.ConfirmDeletion(ev.ID)
 	slog.Info("deleted", "chat", ev.ChatID, "message", ev.ID)
+	if target.Status == "restricted" {
+		return nil
+	}
+	engine.ConfirmDeletion(ev.ID)
 	if !d.CanEscalate || ev.Actor <= 0 || kind != "supergroup" || !me.CanRestrictMembers {
 		return nil
 	}
@@ -56,6 +67,11 @@ func (b *Bot) enforce(ctx context.Context, ev guard.Event, kind string, d guard.
 	return nil
 }
 
+func canReview(admin telegram.Member, id int64) bool {
+	return id > 0 && admin.User.ID == id && !admin.User.IsBot &&
+		(admin.Status == "creator" || admin.Status == "administrator" && admin.CanDeleteMessages)
+}
+
 func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.Engine) (bool, error) {
 	fields := strings.Fields(m.Text)
 	name, to, tagged := strings.Cut(fields[0], "@")
@@ -71,12 +87,12 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 	if err != nil {
 		return false, err
 	}
-	if admin.User.ID != m.From.ID || !(admin.Status == "creator" || admin.Status == "administrator" && admin.CanDeleteMessages) {
+	if !canReview(admin, m.From.ID) {
 		return false, nil
 	}
 	send := func(s string) (bool, error) { return true, b.api.Send(ctx, m.Chat.ID, s) }
 	if name == "/adstatus" {
-		return send(fmt.Sprintf("模式 %s，模型 %t，图片 %t，简介 %t", b.cfg.Mode, b.cfg.Chats[m.Chat.ID], b.cfg.ScanImages, b.cfg.ScanBio))
+		return send(fmt.Sprintf("模式 %s，复核 %s，模型 %t，图片 %t，简介 %t", b.cfg.Mode, b.cfg.ReviewMode, b.cfg.Chats[m.Chat.ID], b.cfg.ScanImages, b.cfg.ScanBio))
 	}
 	var id int64
 	if len(fields) == 2 {
@@ -93,6 +109,13 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 	}
 	if name == "/adwhy" {
 		return send(fmt.Sprintf("消息 %d 建议 %s，模型分 %.3f，依据 %s", id, d.Action, d.Score, strings.Join(d.Reasons, "、")))
+	}
+	if r := b.reviews[m.Chat.ID][id]; r != nil && time.Now().Unix() < r.expires {
+		if name == "/adham" {
+			name = reviewAllow
+		}
+		status, err := b.decideReview(ctx, r, admin, name)
+		return true, errors.Join(err, b.api.Send(ctx, m.Chat.ID, status))
 	}
 	if err := engine.Correct(id, name == "/adspam"); err != nil {
 		return true, err

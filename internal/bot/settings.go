@@ -11,6 +11,7 @@ import (
 type Settings struct {
 	Chats      map[int64]bool
 	Mode       string
+	ReviewMode string
 	OCRLang    string
 	LabelsPath string
 	ScanImages bool
@@ -28,6 +29,14 @@ func ParseSettings(get func(string) string) (Settings, error) {
 	case "observe", "delete", "mute", "ban":
 	default:
 		return s, errors.New("MODE must be observe, delete, mute or ban")
+	}
+	s.ReviewMode = get("REVIEW_MODE")
+	switch s.ReviewMode {
+	case "":
+		s.ReviewMode = "buttons"
+	case "off", "buttons", "hold":
+	default:
+		return s, errors.New("REVIEW_MODE must be off, buttons or hold")
 	}
 	for _, key := range []string{"CHAT_IDS", "ML_CHAT_IDS"} {
 		value := get(key)
