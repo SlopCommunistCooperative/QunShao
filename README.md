@@ -1,5 +1,7 @@
 # 群哨 · QunShao
 
+[![MITNC 1.0 · No Claude](https://img.shields.io/badge/MITNC_1.0-No_Claude-b91c1c)](LICENSE)
+
 群哨是面向中文 Telegram 群组的反广告机器人。它以 Go 单进程运行，内置中文广告分类器，通过 Bot API 长轮询群消息。普通 VPS 可用 CPU 推理，运行时无需 Python、GPU、外部 AI 服务或数据库。二维码解析内置，图片文字识别可选用本机 Tesseract。
 
 **默认只观察，不删消息。** 线上默认使用规则与行为检测。按下文核实许可后，才能对选定的群启用模型和 OCR。离线样例直接使用内置模型。
@@ -119,6 +121,8 @@ sudo journalctl -u adbot -f
 
 ## 许可
 
-项目原创代码、文档、合成样本和模型权重采用 [MITNC 1.0（No Claude）](LICENSE)。[上游协议](https://github.com/the-shop/mitnc/blob/v1.0/LICENSE)第 2 条将 Anthropic 及条款列明的关联方等排除在授权范围外。未被排除的使用者可依协议商用。项目属于源码可用软件，不符合 [OSI 开源定义](https://opensource.org/osd)。
+**MITNC 1.0 中的 NC 代表 No Claude。**
+
+项目原创代码、文档、合成样本和模型权重采用 [MITNC 1.0](LICENSE)。[上游协议](https://github.com/the-shop/mitnc/blob/v1.0/LICENSE)第 2 条将 Anthropic 及条款列明的关联方等排除在授权范围外。未被排除的使用者可依协议商用。项目属于源码可用软件，不符合 [OSI 开源定义](https://opensource.org/osd)。
 
 再分发时请保留完整许可和版权声明，衍生作品仍须遵守第 2 条。第三方依赖和外部语料仍按各自的许可使用，详见[数据说明](training/NOTICE.md)及 [Tatoeba 署名清单](training/tatoeba.tsv)。
