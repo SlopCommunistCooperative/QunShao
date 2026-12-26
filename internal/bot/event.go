@@ -1,0 +1,113 @@
+package bot
+
+import (
+	"context"
+	"log/slog"
+	"strings"
+	"time"
+
+	"adguardbot/internal/guard"
+	"adguardbot/internal/media"
+	"adguardbot/internal/telegram"
+)
+
+type profile struct {
+	bio     string
+	expires time.Time
+}
+
+func (b *Bot) bio(ctx context.Context, id int64) string {
+	if !b.cfg.ScanBio {
+		return ""
+	}
+	now := time.Now()
+	if p, ok := b.profiles[id]; ok && now.Before(p.expires) {
+		return p.bio
+	}
+	if len(b.profiles) >= 1024 {
+		clear(b.profiles)
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	c, err := b.api.Chat(ctx, id)
+	p := profile{expires: now.Add(time.Minute)}
+	if err == nil && c.ID == id {
+		p.bio = strings.TrimSpace(c.Bio + " " + c.Description)
+		p.expires = now.Add(10 * time.Minute)
+	}
+	b.profiles[id] = p
+	return p.bio
+}
+
+func imageID(m *telegram.Message) string {
+	if doc := m.Document; doc != nil && doc.FileSize <= media.MaxBytes && (doc.MimeType == "image/jpeg" || doc.MimeType == "image/png") {
+		return doc.FileID
+	}
+	best := telegram.PhotoSize{}
+	for _, p := range m.Photo {
+		if p.Width <= 0 || p.Height <= 0 || max(p.Width, p.Height) > 4096 || p.Width*p.Height > 4_000_000 || p.FileSize > media.MaxBytes {
+			continue
+		}
+		edge, prior := max(p.Width, p.Height), max(best.Width, best.Height)
+		if prior == 0 || (prior > 1280 && edge < prior) || (edge <= 1280 && edge > prior) {
+			best = p
+		}
+	}
+	return best.FileID
+}
+
+func (b *Bot) event(ctx context.Context, m *telegram.Message, at int64, edited bool) guard.Event {
+	ev := guard.Event{
+		ChatID: m.Chat.ID, ID: m.MessageID, Time: at, Edited: edited,
+		Text: strings.TrimSpace(m.Text + " " + m.Caption), Links: m.Links(),
+	}
+	if c := m.SenderChat; c != nil {
+		ev.Actor, ev.Profile, ev.Username = c.ID, c.Title, c.Username
+	} else {
+		ev.Actor, ev.Profile, ev.Username = m.From.ID, strings.TrimSpace(m.From.FirstName+" "+m.From.LastName), m.From.Username
+	}
+	ev.Bio = b.bio(ctx, ev.Actor)
+	if f := m.ForwardOrigin; f != nil {
+		switch {
+		case f.Chat != nil:
+			ev.Forward = f.Chat.Title + " " + f.Chat.Username
+		case f.SenderChat != nil:
+			ev.Forward = f.SenderChat.Title + " " + f.SenderChat.Username
+		case f.SenderUser != nil:
+			ev.Forward = f.SenderUser.FirstName + " " + f.SenderUser.LastName + " " + f.SenderUser.Username
+		default:
+			ev.Forward = f.SenderUserName
+		}
+	}
+	if m.ViaBot != nil {
+		ev.Forward += " " + m.ViaBot.Username
+	}
+	if m.ReplyMarkup != nil {
+		var texts []string
+		for _, row := range m.ReplyMarkup.InlineKeyboard {
+			for _, button := range row {
+				texts = append(texts, button.Text)
+			}
+		}
+		if len(texts) > 0 {
+			ev.Text += "\n" + strings.Join(texts, " ")
+		}
+	}
+	if id := imageID(m); id != "" && b.cfg.ScanImages {
+		data, err := b.api.Download(ctx, id)
+		if err != nil {
+			slog.Warn("media unavailable", "message", ev.ID, "error", err)
+			return ev
+		}
+		var lang string
+		if b.cfg.Chats[ev.ChatID] {
+			lang = b.cfg.OCRLang
+		}
+		result, err := media.Scan(ctx, data, lang)
+		if err != nil {
+			slog.Warn("media incomplete", "message", ev.ID, "error", err)
+		}
+		ev.OCR, ev.QR = result.Text, result.QR
+	}
+	return ev
+}
