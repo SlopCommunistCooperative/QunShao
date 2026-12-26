@@ -141,7 +141,7 @@ func (c *Client) Me(ctx context.Context) (User, error) {
 func (c *Client) Updates(ctx context.Context, offset int64) ([]Update, error) {
 	return call[[]Update](ctx, c, "getUpdates", params{
 		"offset": offset, "limit": 30, "timeout": 25,
-		"allowed_updates": []string{"message", "edited_message"},
+		"allowed_updates": []string{"message", "edited_message", "callback_query"},
 	})
 }
 

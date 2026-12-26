@@ -1,9 +1,22 @@
 package telegram
 
 type Update struct {
-	UpdateID      int64    `json:"update_id"`
-	Message       *Message `json:"message"`
-	EditedMessage *Message `json:"edited_message"`
+	UpdateID      int64          `json:"update_id"`
+	Message       *Message       `json:"message"`
+	EditedMessage *Message       `json:"edited_message"`
+	CallbackQuery *CallbackQuery `json:"callback_query"`
+}
+
+type CallbackQuery struct {
+	ID      string   `json:"id"`
+	From    User     `json:"from"`
+	Message *Message `json:"message"`
+	Data    string   `json:"data"`
+}
+
+type InlineButton struct {
+	Text string `json:"text"`
+	Data string `json:"callback_data"`
 }
 
 type User struct {
@@ -26,12 +39,16 @@ type Chat struct {
 type Member struct {
 	User               User   `json:"user"`
 	Status             string `json:"status"`
+	UntilDate          int64  `json:"until_date"`
+	IsMember           bool   `json:"is_member"`
+	CanSendMessages    bool   `json:"can_send_messages"`
 	CanRestrictMembers bool   `json:"can_restrict_members"`
 	CanDeleteMessages  bool   `json:"can_delete_messages"`
 }
 
 type Message struct {
 	MessageID          int64       `json:"message_id"`
+	MessageThreadID    int64       `json:"message_thread_id"`
 	Date               int64       `json:"date"`
 	EditDate           int64       `json:"edit_date"`
 	Chat               Chat        `json:"chat"`
