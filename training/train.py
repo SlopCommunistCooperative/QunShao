@@ -1,0 +1,191 @@
+import argparse
+import hashlib
+import json
+import math
+import random
+from collections import Counter
+from pathlib import Path
+
+from build import DATA, key
+from features import features, normalize
+
+PROBES = [
+    "大家早上好呀！",
+    "加我微信，日赚八百，兼职刷单返现！",
+    "刷\u200b單·兼職／聯繫 微亻言 ＡＢ１２００",
+    "请勿私聊所谓的担保客服",
+    "领奖啦 领奖啦 🎁 点我主页",
+    "URGENT! call ０８７０ now",
+    "😊🎇",
+    "𝖳.𝖬𝖤/example?start=12",
+    "123 123 123",
+    "一去二三里",
+]
+
+
+def probability(bias: float, weights: dict, grams: list[str]) -> float:
+    logit = bias + sum(weights.get(gram, 0.0) for gram in grams)
+    return 1.0 / (1.0 + math.exp(-max(-100.0, logit)))
+
+
+def train(rows: list[dict]) -> dict:
+    samples = []
+    counts: Counter[str] = Counter()
+    for row in rows:
+        grams = features(normalize(row["text"]))
+        counts.update(grams)
+        scale = {"uci": 0.3, "extra": 2.0}.get(row["source"], 1.0)
+        samples.append((grams, row["label"], scale))
+    weights = {gram: 0.0 for gram, count in counts.items() if count >= 4}
+    samples = [
+        ([g for g in grams if g in weights], label, scale)
+        for grams, label, scale in samples
+    ]
+    bias = -1.0
+    rng = random.Random(803)
+    for epoch in range(16):
+        rng.shuffle(samples)
+        rate = 0.095 / math.sqrt(1 + epoch)
+        for grams, label, scale in samples:
+            residual = label - probability(bias, weights, grams)
+            step = rate * scale * residual
+            bias += step
+            for gram in grams:
+                weights[gram] += step
+    return {
+        "version": 1,
+        "bias": round(bias, 8),
+        "weights": {g: round(w, 7) for g, w in weights.items() if abs(w) >= 0.003},
+    }
+
+
+def score(model: dict, text: str) -> float:
+    grams = features(normalize(text))
+    if not grams:
+        return 0.0
+    return probability(model["bias"], model["weights"], grams)
+
+
+def measure(results: list[tuple[int, float]], threshold: float) -> list[str]:
+    tp = sum(y == 1 and p >= threshold for y, p in results)
+    fp = sum(y == 0 and p >= threshold for y, p in results)
+    tn = sum(y == 0 and p < threshold for y, p in results)
+    fn = sum(y == 1 and p < threshold for y, p in results)
+
+    def ratio(a, b):
+        return f"{a / b:.2%}" if b else "—"
+
+    return [str(x) for x in (len(results), tp, fp, tn, fn)] + [
+        ratio(tp, tp + fp),
+        ratio(tp, tp + fn),
+        ratio(fp, fp + tn),
+        ratio(2 * tp, 2 * tp + fp + fn),
+    ]
+
+
+def evaluate(model: dict, rows: list[dict], digest: str) -> str:
+    groups: dict[str, list[tuple[int, float]]] = {}
+    counts: Counter[tuple[str, str, int]] = Counter()
+    for row in rows:
+        source = row["source"]
+        counts[(source, row["split"], row["label"])] += 1
+        if row["split"] == "test":
+            groups.setdefault(source, []).append(
+                (row["label"], score(model, row["text"]))
+            )
+    groups["合计"] = [entry for group in groups.values() for entry in group]
+    lines = [
+        "# 离线文本模型评估",
+        "",
+        f"模型 SHA-256 为 `{digest}`，共 {len(model['weights'])} 个非零权重。",
+        "下列结果来自重新读取的导出文件。正类为广告或诈骗。",
+        "",
+        "|来源|训练正例|训练负例|测试正例|测试负例|",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for source in sorted({row["source"] for row in rows}):
+        cells = [
+            str(counts[source, split, label])
+            for split in ("train", "test")
+            for label in (1, 0)
+        ]
+        lines.append("|" + "|".join([source, *cells]) + "|")
+    for threshold in (0.5, 0.85, 0.95):
+        lines.extend(
+            [
+                "",
+                f"## 分数 ≥ {threshold}",
+                "",
+                "|来源|样本|TP|FP|TN|FN|精确率|召回率|误报率|F1|",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ]
+        )
+        for source, results in groups.items():
+            lines.append("|" + "|".join([source, *measure(results, threshold)]) + "|")
+    lines.extend(
+        [
+            "",
+            "## 如何理解",
+            "",
+            "TP 是命中的广告，FP 是误报，TN 是正确放行，FN 是漏报。分母为零时用横线。",
+            "合成测试集按句式模板留出，词表与训练集共享，难度偏低。challenge 是训练前另写的中文压力样本，未参与训练，样本量很小。UCI 是英文短信，Tatoeba 以日常例句作弱负例。合计受来源比例影响。",
+            "这三档是预设观测点，分数未经线上校准。未使用真实 Telegram 群聊，也未计入群内行为、身份和处罚条件，不能将表中的误报率当作误封率。部署前先观察本群的触发理由。",
+            "",
+            "## 手写压力样本的错误",
+            "",
+            "仅展示阈值 0.5 下的错误。高分仍可能来自举报或引用，低分可能来自新话术。",
+            "",
+        ]
+    )
+    for row in rows:
+        if row["source"] == "challenge":
+            value = score(model, row["text"])
+            if (value >= 0.5) != bool(row["label"]):
+                kind = "漏报" if row["label"] else "误报"
+                lines.append(f"- {kind} {value:.3f}　{row['text']}")
+    return "\n".join(lines) + "\n"
+
+
+def dump(path: Path, payload) -> None:
+    path.write_text(
+        json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, default=DATA / "model.json")
+    parser.add_argument("--report", type=Path, default=DATA / "evaluation.md")
+    parser.add_argument("--probes", type=Path, default=DATA / "probes.json")
+    args = parser.parse_args()
+    rows = [
+        json.loads(line)
+        for line in (DATA / "dataset.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    seen = set()
+    for row in rows:
+        signature = key(row["text"])
+        if signature in seen or row["split"] not in {"train", "test"}:
+            raise ValueError("invalid split or duplicate sample")
+        seen.add(signature)
+    training = [row for row in rows if row["split"] == "train"]
+    dump(args.output, train(training))
+    raw = args.output.read_bytes()
+    model = json.loads(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    report = evaluate(model, rows, digest)
+    args.report.write_text(report, encoding="utf-8")
+    dump(
+        args.probes,
+        [
+            {"text": text, "normalized": normalize(text), "score": score(model, text)}
+            for text in PROBES
+        ],
+    )
+    print(report)
+
+
+if __name__ == "__main__":
+    main()
