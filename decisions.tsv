@@ -21,3 +21,4 @@ ts	phase	decision	why	evidence	result
 2026-12-26T00:47:16Z	linux	核对 Debian 与 Ubuntu 上同一可执行文件	排除测试与发布程序不一致	docs/bench-ubuntu.txt	两台各 40000 个动作与预期一致
 2026-12-26T00:47:16Z	ocr	推荐中文海报先用 chi_sim	中英混合语言包把第二行误读为英文	docs/media.md	两台服务器的简体包均读出两行
 2026-12-26T00:47:16Z	cleanup	卸除测试环境并核查服务和进程	只需验证，不在远端保留程序或授权信息	docs/performance.md	两机临时目录均为零，无运行实例
+2026-12-26T01:00:12Z	name	项目取名群哨 QunShao	保留已有命令和服务标识，便于原部署继续使用	README.md	项目标题与服务描述已同步

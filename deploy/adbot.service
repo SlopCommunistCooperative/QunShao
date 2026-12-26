@@ -1,5 +1,5 @@
 [Unit]
-Description=Telegram group moderation
+Description=QunShao - Telegram group moderation
 After=network-online.target
 Wants=network-online.target
 
