@@ -4,3 +4,13 @@ ts	phase	decision	why	evidence	result
 2026-12-26T00:26:48Z	privacy	线上按群显式开启 ML 和 OCR	平台许可也约束模型部署	https://telegram.org/tos/content-licensing	禁止默认回收训练样本
 2026-12-26T00:26:48Z	guard	仅确认删除后累计明确正文违规	防止 API 失败和同一消息重复触发升级	internal/guard/guard_test.go	go test 与 go vet 通过
 2026-12-26T00:26:48Z	guard	对归一结果再处理一次组合变体	拆字和谐音同时出现时首轮未覆盖	internal/guard/guard_test.go	Unicode 用例从 review 修正为 delete
+2026-12-26T00:36:20Z	api	复核成员身份后执行，频道最多删除	sender_chat 可附带兼容用的用户身份	internal/bot/bot_test.go	未知身份和管理员均免罚
+2026-12-26T00:36:20Z	media	限制图片大小并隔离 OCR 子进程	二维码不能触发外链访问，OCR 存在误读	docs/media.md	真实二维码通过，海报第二行误读
+2026-12-26T00:36:20Z	training	用 uv 锁定训练环境，混合公开样本与自造模板	原始群聊不进入语料	training/NOTICE.md	首版手写广告仅命中 7/20
+2026-12-26T00:36:20Z	training	扩充短促销和防骗负例	首轮短文本召回不足	docs/evaluation.md	0.5 阈值手写广告命中 19/20，属于开发评估
+2026-12-26T00:36:20Z	parity	复训后比较全部归一文本与分数	排除跨语言实现偏差	docs/training.md	18529 条通过，权重与报告重建一致
+2026-12-26T00:36:20Z	cli	扩展汉字金额表达	回放中日赚五百未触发预期处置	examples/replay.jsonl	8 步回放通过
+2026-12-26T00:36:20Z	holdout	冻结模型后分开计量复核与删除	开发集已参与补样决策	489913b	64 条中 23/32 广告建议删除，正常 6 条复核
+2026-12-26T00:36:20Z	feedback	指纹加入媒体标识，资料按群缓存	不让无文本贴纸共享一个纠错标签	64c1e17	贴纸和跨群隔离回归通过
+2026-12-26T00:36:20Z	policy	在完整开发集检查策略	纯模型指标不含执行条件	39339e1	3 条求证讨论误删
+2026-12-26T00:36:21Z	policy	保护求证讨论，识别穿插符号的目标和微信号	求证语境与推广同形	b70ce2e	开发样本建议误删 0/1851，独立样本正常复核降至 5 条
