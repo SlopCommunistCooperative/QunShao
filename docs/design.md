@@ -34,12 +34,22 @@ if enabled { enforce(decision) }
 
 ## Telegram 边界
 
-- [Update](https://core.telegram.org/bots/api#update) 仅订阅 `message`、`edited_message`。同批相同群号与消息号取最后一版。只处理时间不早于本机 120 秒、也不超前 30 秒的消息或编辑。无通用群历史回读，未见的编辑、私聊和离线积压可能遗漏。
+- [Update](https://core.telegram.org/bots/api#update) 订阅 `message`、`edited_message` 和 `callback_query`。同批相同群号与消息号取最后一版。只处理时间不早于本机 120 秒、也不超前 30 秒的消息或编辑。无通用群历史回读，未见的编辑、私聊和离线积压可能遗漏。
 - [Message](https://core.telegram.org/bots/api#message) 中的 `sender_chat` 优先于兼容用的 `from`。不处罚匿名群管理身份，不对频道所有者调用封禁接口。跳过关联频道自动转发、普通机器人账号和非群聊。检查文本、说明、贴纸、照片和文件，未做视频逐帧、语音转写、头像识别或成员入群扫描。
 - [MessageEntity](https://core.telegram.org/bots/api#messageentity) 的偏移以 UTF-16 单元计。`text_link` 直接取目标，提取 [InlineKeyboardButton](https://core.telegram.org/bots/api#inlinekeyboardbutton) 的 URL、登录或 Web App 地址。可见昵称取自当前消息，不支持历史昵称追溯。
 - [getChat](https://core.telegram.org/bots/api#getchat) 可能无法访问用户私聊资料。[ChatFullInfo](https://core.telegram.org/bots/api#chatfullinfo) 的简介为可选值。按群和发送者缓存，成功 10 分钟，失败 1 分钟，最多 1,024 项。缓存期间资料变化有延迟。没有跨群用户画像。
-- 执行前用 [getChatMember](https://core.telegram.org/bots/api#getchatmember) 检查机器人的删除权限，用户必须明确是普通成员。查询失败、群主、管理员、已限制或已退出者均跳过。频道只核验机器人权限。普通群只尝试删除，升级动作限超级群。Telegram 还会限制[删除时效](https://core.telegram.org/bots/api#deletemessage)和[禁言期限](https://core.telegram.org/bots/api#restrictchatmember)。
+- 执行前用 [getChatMember](https://core.telegram.org/bots/api#getchatmember) 检查机器人的删除权限，用户必须明确是普通成员。查询失败、群主、管理员、已退出者均跳过。已限制者仅允许处理同一条消息的复核禁言，见下节。频道只核验机器人权限。普通群只尝试删除，升级动作限超级群。Telegram 还会限制[删除时效](https://core.telegram.org/bots/api#deletemessage)和[禁言期限](https://core.telegram.org/bots/api#restrictchatmember)。
 - 更新按序处理，下一轮以偏移量确认。只在删除成功后计分。接口调用没有跨请求事务，权限或消息在请求之间仍可能变化。进程异常退出后末批可能重放，先前已删除的消息再次删除失败不会记分。程序不恢复被删内容。
+
+## 人工复核
+
+选择群内回复卡，管理员能直接查看原消息。代价是全群可见，且机器人需要发言权限。[sendMessage](https://core.telegram.org/bots/api#sendmessage) 指定原消息、同一话题和严格回复，卡片只列出规则理由。原文已删除导致发卡失败时，不启动临时禁言。保持单进程顺序处理，每群最多 16 个待处理记录，同一发送者限一条。内存只增加群号、原消息号、发送者、卡片号、期限和操作开关。
+
+1. 仅 `review` 进入[复核流程](../internal/bot/review.go)。观察模式或关闭复核时只记日志。`hold` 在发卡后重新核验普通成员身份与权限，再执行一次五分钟禁言。禁言后保留放行和确认广告两个选项，刷新十分钟期限。
+2. [CallbackQuery](https://core.telegram.org/bots/api#callbackquery) 携带的动作可被伪造。只接受本机器人发送且可访问的本群卡片，用群号和卡片号找服务端记录。按钮只传动作名。核对未过期、同批无更新版本、近期记录仍为复核，再查操作者、机器人和目标当前身份。对拒绝、成功和失败均尝试 [answerCallbackQuery](https://core.telegram.org/bots/api#answercallbackquery)。
+3. 放行时仅在本次已成功禁言，目标仍在群、仍受限、不能发送消息且 `until_date` 与本地未到期时间完全一致时才解除。还要求管理员与机器人有相应权限。Bot API 的 [ChatMemberRestricted](https://core.telegram.org/bots/api#chatmemberrestricted) 没有执行者字段，不能区分另一个管理员恰好设置相同期限和状态的情况。权限查询和实际操作之间也存在时间差。
+4. 确认广告仅删除这一条，不计复犯。放行或删帖成功再保存指纹。删除失败可以重试。处罚已完成但保存失败时提示人工补标。先移除内存记录，再用 [editMessageText](https://core.telegram.org/bots/api#editmessagetext) 去掉按钮。更新卡片失败也不会再次执行。
+5. 编辑使旧卡作废，重新评估时沿用仍匹配的禁言期限。若编辑后明确违规可删除，不再叠加处罚。过期或重启不默认定性，Telegram 按原期限解除禁言。清理过期卡片的网络调用每轮合计最多等待三秒，界面可能残留失效按钮。
 
 ## 判定过程
 

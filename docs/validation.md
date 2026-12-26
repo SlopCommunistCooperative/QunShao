@@ -41,3 +41,15 @@ go test -race ./...
 ```
 
 [模拟 HTTP 测试](../cmd/adbot/integration_test.go)从长轮询响应开始，下载合成二维码，识别媒体说明和编辑后的隐藏链接，核查对目标消息和成员发出的请求。[执行测试](../internal/bot/bot_test.go)覆盖观察、删除、禁言、封禁上限、同批编辑、匿名管理员、普通用户伪造纠错、缺权限、下载失败与纠错隔离。实际网络时延、Telegram 服务器权限与客户端显示仍需在授权测试群验证。
+
+## 复核按钮
+
+执行 `./scripts/verify.sh` 通过。仅复测按钮可以运行以下命令。
+
+```sh
+go test -race -count=1 -run 'Review|Unmute' ./internal/bot ./internal/telegram ./cmd/adbot
+```
+
+[回调测试](../internal/bot/review_test.go)覆盖跨群和假卡片、普通成员点击、权限撤回、禁言期限改变、编辑前后的旧卡、同批编辑、重复点击、队列上限、过期、命令纠错、存储与卡片更新失败。[HTTP 回放](../cmd/adbot/review_test.go)从更新卡片的请求中读取实际放行按钮，模拟下一批管理员回调并核对解除限制和关闭卡片的请求。
+
+在 Debian 13 和 Ubuntu 24.04 x86_64 各运行同一组 Go 测试二进制，三个包分别通过 18、11、4 项顶层测试。首次远端回放缺少相对路径下的 `examples/replay.jsonl`，补齐样例并恢复工作目录层级后全部通过。校验了二进制和样例的 SHA-256。使用合成消息和模拟 Telegram 接口，未接入真实群。两台机器均未安装服务，临时目录和测试进程已清理。
