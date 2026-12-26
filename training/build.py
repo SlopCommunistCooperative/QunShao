@@ -71,8 +71,8 @@ def key(text: str) -> str:
 
 
 def prepare(extra: Path | None = None) -> tuple[list[dict], Counter]:
-    rows = {}
-    stats = Counter()
+    rows: dict[str, dict | None] = {}
+    stats: Counter[str] = Counter()
     for source, split, family, label, text in corpus():
         stats["input"] += 1
         signature = key(text)
@@ -81,7 +81,7 @@ def prepare(extra: Path | None = None) -> tuple[list[dict], Counter]:
             continue
         if signature in rows:
             stats["duplicates"] += 1
-            if rows[signature] and rows[signature]["label"] != label:
+            if (previous := rows[signature]) and previous["label"] != label:
                 rows[signature] = None
                 stats["conflicts"] += 1
             continue

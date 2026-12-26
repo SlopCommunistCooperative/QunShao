@@ -1,0 +1,13 @@
+[project]
+name = "adguardbot-training"
+version = "0.1.0"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff==0.17.8", "mypy>=1.15,<2"]
+
+[tool.mypy]
+check_untyped_defs = true

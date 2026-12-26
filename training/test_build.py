@@ -16,7 +16,7 @@ class DatasetTests(unittest.TestCase):
         self.assertNotEqual(key("一天"), key("两天"))
 
     def test_disjoint_templates(self):
-        sets = {"train": set(), "test": set()}
+        sets: dict[str, set[str]] = {"train": set(), "test": set()}
         for split, family, label, text in generate():
             sets[split].add(family)
         self.assertTrue(sets["train"].isdisjoint(sets["test"]))
