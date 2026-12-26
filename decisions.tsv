@@ -22,3 +22,8 @@ ts	phase	decision	why	evidence	result
 2026-12-26T00:47:16Z	ocr	推荐中文海报先用 chi_sim	中英混合语言包把第二行误读为英文	docs/media.md	两台服务器的简体包均读出两行
 2026-12-26T00:47:16Z	cleanup	卸除测试环境并核查服务和进程	只需验证，不在远端保留程序或授权信息	docs/performance.md	两机临时目录均为零，无运行实例
 2026-12-26T01:00:12Z	name	项目取名群哨 QunShao	保留已有命令和服务标识，便于原部署继续使用	README.md	项目标题与服务描述已同步
+2026-12-26T02:01:19Z	review-plan	仅对复核建议发群内回复卡	明确广告沿用原规则，减少无关干预	docs/plan.md	观察模式不发卡，先禁言需显式配置
+2026-12-26T02:01:19Z	review-api	按钮只传动作，按群号与卡片号核对内存记录	回调可伪造，编辑和过期后不能处置旧内容	internal/bot/review.go	Telegram 接口由独立工作区实现，集成后复核请求与身份边界
+2026-12-26T02:01:19Z	review-safety	仅在本次限制与当前成员状态匹配时提前解禁	避免覆盖其他管理员禁言及编辑续期	internal/bot/review_test.go	权限变化、编辑、重复操作和部分失败均有测试，同期限同状态仍有歧义
+2026-12-26T02:01:19Z	review-tests	用模拟 HTTP 验证从长轮询到放行的全流程	不在真实群中触发处罚	cmd/adbot/review_test.go	本地全量验证通过，未测试真实 Telegram 客户端
+2026-12-26T02:01:19Z	review-linux	通过 SSH Agent 在两台 VPS 的临时目录实测	核验 Linux 环境与清理	docs/validation.md	补齐回放样例后 Debian 与 Ubuntu 各 33 项通过，已清理临时文件和连接
