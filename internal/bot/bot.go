@@ -39,6 +39,9 @@ type Bot struct {
 }
 
 func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
+	if cfg.ReviewDays == 0 {
+		cfg.ReviewDays = defaultReviewDays
+	}
 	labels, err := guard.OpenLabels(cfg.LabelsPath)
 	if err != nil {
 		return nil, fmt.Errorf("read labels: %w", err)
@@ -76,6 +79,9 @@ func (b *Bot) Run(ctx context.Context) error {
 		return errors.New("invalid bot identity")
 	}
 	b.self = self
+	if err := b.restoreHolds(); err != nil {
+		return fmt.Errorf("restore review holds: %w", err)
+	}
 	slog.Info("bot ready", "name", self.Username, "groups", len(b.engines), "mode", b.cfg.Mode, "review", b.cfg.ReviewMode)
 	var offset int64
 	var cleanup time.Time
@@ -164,7 +170,15 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 		if !edited {
 			return nil
 		}
-		if err := b.closeReview(ctx, previous, "原消息已编辑，旧卡失效。已有禁言保留至到期。"); err != nil {
+		var err error
+		if previous.Until > time.Now().Unix() {
+			previous.Signature = ""
+			err = errors.Join(b.saveHolds(previous.chat), b.api.EditReview(ctx, previous.chat, previous.Card,
+				"原消息已编辑，旧判断失效。管理员可单独解除本次禁言。", previous.buttons(b.cfg.ReviewDays)))
+		} else {
+			err = b.closeReview(ctx, previous, "原消息已编辑，旧卡失效。")
+		}
+		if err != nil {
 			slog.Warn("cancel review", "chat", m.Chat.ID, "message", m.MessageID, "error", err)
 		}
 	}

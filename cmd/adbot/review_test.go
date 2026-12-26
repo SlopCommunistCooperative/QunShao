@@ -16,10 +16,10 @@ import (
 	"adguardbot/internal/telegram"
 )
 
-func TestReviewRoundTrip(t *testing.T) {
+func TestReviewDefaultHoldAndRelease(t *testing.T) {
 	for key, value := range map[string]string{
 		"BOT_TOKEN": "42:offline", "CHAT_IDS": "-9", "ML_CHAT_IDS": "", "MODE": "mute",
-		"REVIEW_MODE": "hold", "LABELS_PATH": filepath.Join(t.TempDir(), "labels.json"),
+		"REVIEW_MODE": "", "REVIEW_MUTE_DAYS": "", "LABELS_PATH": filepath.Join(t.TempDir(), "labels.json"),
 		"OCR_LANG": "", "SCAN_BIO": "false", "SCAN_IMAGES": "false",
 	} {
 		t.Setenv(key, value)
@@ -83,7 +83,7 @@ func TestReviewRoundTrip(t *testing.T) {
 				t.Fatal(p.User)
 			}
 		case "sendMessage":
-			if p.Chat != -9 || p.Reply.Message != 55 {
+			if p.Chat != -9 || p.Reply.Message != 55 || len(p.Markup.Keys) != 1 || len(p.Markup.Keys[0]) != 2 {
 				t.Fatal(p)
 			}
 			operations = append(operations, "send")
@@ -112,6 +112,10 @@ func TestReviewRoundTrip(t *testing.T) {
 			if p.Permissions["can_send_messages"] {
 				operations = append(operations, "release")
 			} else {
+				const month = 30 * 24 * 3600
+				if remaining := p.Until - time.Now().Unix(); remaining < month-5 || remaining > month {
+					t.Fatalf("unexpected default hold duration: %d seconds", remaining)
+				}
 				operations = append(operations, "mute")
 				until = p.Until
 			}

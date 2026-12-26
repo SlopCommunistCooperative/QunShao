@@ -92,7 +92,7 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 	}
 	send := func(s string) (bool, error) { return true, b.api.Send(ctx, m.Chat.ID, s) }
 	if name == "/adstatus" {
-		return send(fmt.Sprintf("模式 %s，复核 %s，模型 %t，图片 %t，简介 %t", b.cfg.Mode, b.cfg.ReviewMode, b.cfg.Chats[m.Chat.ID], b.cfg.ScanImages, b.cfg.ScanBio))
+		return send(fmt.Sprintf("模式 %s，复核 %s，挂起 %d 天，模型 %t，图片 %t，简介 %t", b.cfg.Mode, b.cfg.ReviewMode, b.cfg.ReviewDays, b.cfg.Chats[m.Chat.ID], b.cfg.ScanImages, b.cfg.ScanBio))
 	}
 	var id int64
 	if len(fields) == 2 {
@@ -103,19 +103,22 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 	if id <= 0 {
 		return send("请回复本群消息，或在命令后填写消息编号。")
 	}
+	if r := b.reviews[m.Chat.ID][id]; name != "/adwhy" && r != nil && time.Now().Unix() < r.expires {
+		if name == "/adham" {
+			name = reviewAllow
+			if r.Signature == "" {
+				name = reviewRelease
+			}
+		}
+		status, err := b.decideReview(ctx, r, admin, name)
+		return true, errors.Join(err, b.api.Send(ctx, m.Chat.ID, status))
+	}
 	d, ok := engine.Lookup(id)
 	if !ok {
 		return send("找不到该消息，请在近期记录过期前操作。")
 	}
 	if name == "/adwhy" {
 		return send(fmt.Sprintf("消息 %d 建议 %s，模型分 %.3f，依据 %s", id, d.Action, d.Score, strings.Join(d.Reasons, "、")))
-	}
-	if r := b.reviews[m.Chat.ID][id]; r != nil && time.Now().Unix() < r.expires {
-		if name == "/adham" {
-			name = reviewAllow
-		}
-		status, err := b.decideReview(ctx, r, admin, name)
-		return true, errors.Join(err, b.api.Send(ctx, m.Chat.ID, status))
 	}
 	if err := engine.Correct(id, name == "/adspam"); err != nil {
 		return true, err

@@ -17,6 +17,7 @@ import (
 type reviewAPI struct {
 	fake
 	card, original, thread, deleted   int64
+	retired                           int64
 	buttons                           [][]telegram.InlineButton
 	text                              string
 	answers                           []string
@@ -44,6 +45,10 @@ func (f *reviewAPI) SendReview(_ context.Context, chat, original, thread int64, 
 }
 
 func (f *reviewAPI) EditReview(_ context.Context, chat, id int64, text string, buttons [][]telegram.InlineButton) error {
+	if !f.editFails && chat == -100 && id == f.card-1 && len(buttons) == 0 {
+		f.retired = id
+		return nil
+	}
 	if f.editFails || chat != -100 || id != f.card {
 		return errors.New("cannot edit")
 	}
@@ -66,7 +71,8 @@ func (f *reviewAPI) Mute(ctx context.Context, chat, id, until int64) error {
 		return errors.New("wrong mute")
 	}
 	f.target = telegram.Member{User: telegram.User{ID: id}, Status: "restricted", IsMember: true, UntilDate: until}
-	return f.fake.Mute(ctx, chat, id, until)
+	f.actions = append(f.actions, "mute")
+	return nil
 }
 
 func (f *reviewAPI) Unmute(_ context.Context, chat, id int64) error {
@@ -319,7 +325,7 @@ func TestReviewHoldAndChanges(t *testing.T) {
 func TestReviewSettings(t *testing.T) {
 	for _, v := range []string{"", "buttons", "hold", "off", "always"} {
 		cfg, err := ParseSettings(func(k string) string { return map[string]string{"CHAT_IDS": "-100", "REVIEW_MODE": v}[k] })
-		if (err != nil) != (v == "always") || (v == "" && cfg.ReviewMode != "buttons") || (v != "" && cfg.ReviewMode != v) {
+		if (err != nil) != (v == "always") || (v == "" && cfg.ReviewMode != "hold") || (v != "" && cfg.ReviewMode != v) {
 			t.Fatal(cfg, err)
 		}
 	}
@@ -402,7 +408,7 @@ func TestReviewEditCannotLiftOrExtendRestriction(t *testing.T) {
 			}
 			continue
 		}
-		if f.card != 102 || len(f.buttons) != 1 || !slices.Equal(f.actions, []string{"mute"}) {
+		if f.card != 102 || f.retired != 101 || len(f.buttons) != 1 || !slices.Equal(f.actions, []string{"mute"}) {
 			t.Fatal(f)
 		}
 		if err := b.process(ctx, f.click(reviewAllow), nil); err != nil || !slices.Equal(f.actions, []string{"mute", "unmute"}) {

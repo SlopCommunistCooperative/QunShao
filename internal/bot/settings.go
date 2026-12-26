@@ -8,10 +8,13 @@ import (
 	"strings"
 )
 
+const defaultReviewDays = 30
+
 type Settings struct {
 	Chats      map[int64]bool
 	Mode       string
 	ReviewMode string
+	ReviewDays int
 	OCRLang    string
 	LabelsPath string
 	ScanImages bool
@@ -33,10 +36,18 @@ func ParseSettings(get func(string) string) (Settings, error) {
 	s.ReviewMode = get("REVIEW_MODE")
 	switch s.ReviewMode {
 	case "":
-		s.ReviewMode = "buttons"
+		s.ReviewMode = "hold"
 	case "off", "buttons", "hold":
 	default:
 		return s, errors.New("REVIEW_MODE must be off, buttons or hold")
+	}
+	s.ReviewDays = defaultReviewDays
+	if value := get("REVIEW_MUTE_DAYS"); value != "" {
+		days, err := strconv.Atoi(value)
+		if err != nil || days < 1 || days > 365 {
+			return s, errors.New("REVIEW_MUTE_DAYS must be between 1 and 365")
+		}
+		s.ReviewDays = days
 	}
 	for _, key := range []string{"CHAT_IDS", "ML_CHAT_IDS"} {
 		value := get(key)
