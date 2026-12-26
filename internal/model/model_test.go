@@ -76,8 +76,12 @@ func BenchmarkScore(b *testing.B) {
 	samples := []string{"大家早上好呀", "扫码入群 领取新人红包 t.me/demo", "刷\u200b單·兼職／聯繫 微亻言 ＡＢ１２００", "😊"}
 	b.ReportAllocs()
 	b.ResetTimer()
+	var sum float64
 	for i := 0; i < b.N; i++ {
-		m.Score(samples[i%len(samples)])
+		sum += m.Score(samples[i%len(samples)])
+	}
+	if !(sum > 0 && sum < float64(b.N)) {
+		b.Fatal("invalid score total", sum)
 	}
 }
 
