@@ -4,8 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"path/filepath"
 	"slices"
+
+	"adguardbot/internal/state"
 )
 
 var ErrUnknown = errors.New("未找到近期消息")
@@ -56,23 +57,7 @@ func (l *Labels) save(item label) error {
 	if len(items) > 2048 {
 		items = items[len(items)-2048:]
 	}
-	if err := os.MkdirAll(filepath.Dir(l.path), 0700); err != nil {
-		return err
-	}
-	file, err := os.CreateTemp(filepath.Dir(l.path), ".labels-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(file.Name())
-	err = json.NewEncoder(file).Encode(items)
-	closeErr := file.Close()
-	if err != nil {
-		return err
-	}
-	if closeErr != nil {
-		return closeErr
-	}
-	if err = os.Rename(file.Name(), l.path); err != nil {
+	if err := state.WriteJSON(l.path, items); err != nil {
 		return err
 	}
 	l.items = items
@@ -85,25 +70,29 @@ func (l *Labels) save(item label) error {
 
 func (e *Engine) Correct(id int64, spam bool) error {
 	for _, r := range e.recent {
-		if r.id != id {
-			continue
+		if r.id == id {
+			return e.CorrectSignature(r.signature, spam)
 		}
-		if err := e.labels.save(label{r.signature, spam}); err != nil {
-			return err
-		}
-		for i := range e.recent {
-			x := &e.recent[i]
-			if x.signature == r.signature {
-				x.strike = false
-				x.fragment = ""
-				x.target = ""
-				x.decision = Decision{Action: Allow, Reasons: []string{"管理员匹配"}}
-				if spam {
-					x.decision.Action = Delete
-				}
-			}
-		}
-		return nil
 	}
 	return ErrUnknown
+}
+
+// CorrectSignature also works after a held message leaves the recent window.
+func (e *Engine) CorrectSignature(signature string, spam bool) error {
+	if err := e.labels.save(label{signature, spam}); err != nil {
+		return err
+	}
+	for i := range e.recent {
+		x := &e.recent[i]
+		if x.signature == signature {
+			x.strike = false
+			x.fragment = ""
+			x.target = ""
+			x.decision = Decision{Action: Allow, Reasons: []string{"管理员匹配"}}
+			if spam {
+				x.decision.Action = Delete
+			}
+		}
+	}
+	return nil
 }

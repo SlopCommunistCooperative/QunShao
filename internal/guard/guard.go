@@ -60,7 +60,7 @@ func New(score func(string) float64, labels *Labels) *Engine {
 	return &Engine{score: score, labels: labels}
 }
 
-func signature(ev Event) string {
+func Signature(ev Event) string {
 	data, _ := json.Marshal([]any{ev.ChatID, ev.Actor, ev.Text, ev.Links, ev.Profile, ev.Username, ev.Bio, ev.OCR, ev.QR, ev.Forward, ev.MediaKey})
 	hash := sha256.Sum256(data)
 	return hex.EncodeToString(hash[:])
@@ -75,7 +75,7 @@ func (e *Engine) Judge(ev Event) Decision {
 	if len(e.recent) >= 512 {
 		e.recent = slices.Delete(e.recent, 0, 1)
 	}
-	r := record{id: ev.ID, actor: ev.Actor, at: ev.Time, signature: signature(ev)}
+	r := record{id: ev.ID, actor: ev.Actor, at: ev.Time, signature: Signature(ev)}
 	if spam, ok := e.labels.lookup(r.signature); ok {
 		action := Allow
 		if spam {
