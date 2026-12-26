@@ -49,7 +49,7 @@ set +a
 
 [Telegram 内容许可条款](https://telegram.org/tos/content-licensing)对平台数据用于机器学习的训练、验证及部署都有严格限制。请先核实适用的许可或例外，涉及用户同意时需满足逐人、知情、明确、持续和限定范围等要求。勾选配置本身不能取得授权。另见[机器人开发者条款](https://telegram.org/tos/bot-developers)。
 
-有相应权限时，把适用群号同时写入 `CHAT_IDS` 和 `ML_CHAT_IDS`。无法确认时保持后者为空。需要 OCR 时另按[图片识别说明](docs/media.md)安装语言包并设置 `OCR_LANG=chi_sim+eng`。撤回授权时移除对应群号并重启，清理不再需要的资料。不要把聊天记录用于复训或基准测试。
+有相应权限时，把适用群号同时写入 `CHAT_IDS` 和 `ML_CHAT_IDS`。无法确认时保持后者为空。需要 OCR 时另按[图片识别说明](docs/media.md)安装语言包并设置 `OCR_LANG=chi_sim`。撤回授权时移除对应群号并重启，清理不再需要的资料。不要把聊天记录用于复训或基准测试。
 
 ## 配置参考
 

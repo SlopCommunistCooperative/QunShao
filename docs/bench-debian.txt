@@ -1,0 +1,24 @@
+bundle.tar.gz: OK
+188b15f9edba31ddfe65a8976f36bf1bf5b2ceb1a29f15e016ead3acec42f5da  adbot
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+2
+model name	: Intel Xeon E3-12xx v2 (Ivy Bridge, IBRS)
+MemTotal:        4009344 kB
+{"action":"delete","score":0.9977294257499987,"reasons":["推广话术","联系方式","模型高分"]}
+Linux x86_64
+ 19:45:07 up 20 days, 13:11,  1 user,  load average: 0.11, 0.04, 0.01
+814 ms elapsed
+16152 KiB sampled peak RSS
+8000 decisions, 0 errors
+939 ms elapsed
+13904 KiB sampled peak RSS
+8000 decisions, 0 errors
+974 ms elapsed
+16220 KiB sampled peak RSS
+8000 decisions, 0 errors
+951 ms elapsed
+14168 KiB sampled peak RSS
+8000 decisions, 0 errors
+926 ms elapsed
+14084 KiB sampled peak RSS
+8000 decisions, 0 errors

@@ -1,5 +1,18 @@
 # CPU 性能与资源占用
 
+## Linux VPS 实测
+
+两台主机均使用同一 Linux amd64 静态程序，程序 SHA-256 为 `188b15f9edba31ddfe65a8976f36bf1bf5b2ceb1a29f15e016ead3acec42f5da`。每台设置 `GOMAXPROCS=1`，独立启动 5 次，每次回放 8,000 条合成事件，逐条核对动作。两台共 80,000 次判定，错误 0 次。
+
+|主机|配置|每轮耗时中位数与范围|进程峰值 RSS 中位数与范围|
+|---|---|---|---|
+|[Debian 13](bench-debian.txt)|2 vCPU，3,915 MiB，Xeon E3-12xx v2|0.939 秒，0.814 至 0.974 秒|13.84 MiB，13.58 至 15.84 MiB|
+|[Ubuntu 24.04](bench-ubuntu.txt)|2 vCPU，2,468 MiB，Xeon Gold 6152|0.62 秒，0.59 至 0.63 秒|12.00 MiB，11.88 至 12.45 MiB|
+
+Debian 无 GNU time，每 20 毫秒采样 `/proc` 的 VmHWM，可能低估瞬时峰值，耗时包含采样等待。Ubuntu 使用 GNU time，输出已去掉临时路径中的随机部分。两机计量方法不同，不用来比较发行版快慢。测试覆盖启动、模型载入、顺序判定及 JSON 读写，不含 Telegram 网络、图片和 OCR。不能把短文本进程峰值作为完整服务的内存上限。
+
+在独立临时目录用发行版软件包解压测试了[图片识别](media.md)。两机均以临时路径替换服务配置的可执行文件、工作目录和环境文件后通过 `systemd-analyze verify --man=no`。未安装常驻服务，未连接 Telegram。测试后核对临时目录、进程和安装路径，未留下测试实例。
+
 ## 本机单核
 
 Apple M1，8 核，macOS arm64，Go 1.26.1。设置 `GOMAXPROCS=1`，开始时 1 分钟平均负载 3.62。每项运行 5 次。测量离线 CPU 成本和进程内存，未模拟 Telegram 网络等待。不能按此估算群吞吐上限。
