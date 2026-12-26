@@ -22,17 +22,71 @@ import (
 )
 
 func main() {
+	groups := flag.Bool("groups", false, "list group IDs from one poll without confirming updates")
 	check := flag.String("check", "", "classify a local message")
 	picture := flag.String("image", "", "scan a local JPEG or PNG with optional -check caption")
 	replayPath := flag.String("replay", "", "replay local JSONL events, or - for stdin")
 	path := flag.String("model", os.Getenv("MODEL_PATH"), "override embedded model")
 	flag.Parse()
+	flag.Visit(func(f *flag.Flag) {
+		if (f.Name == "check" || f.Name == "replay" || f.Name == "image") && f.Value.String() == "" {
+			slog.Error("expected nonempty value", "flag", f.Name)
+			os.Exit(2)
+		}
+	})
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	if err := run(ctx, *check, *picture, *replayPath, *path); err != nil && !errors.Is(err, context.Canceled) {
+	var err error
+	if *groups {
+		if flag.NFlag() != 1 || flag.NArg() != 0 {
+			err = errors.New("use -groups on its own")
+		} else {
+			err = listGroups(ctx, os.Stdout)
+		}
+	} else {
+		err = run(ctx, *check, *picture, *replayPath, *path)
+	}
+	if err != nil && !errors.Is(err, context.Canceled) {
 		slog.Error("stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+func client() (*telegram.Client, error) {
+	token := os.Getenv("BOT_TOKEN")
+	if !strings.Contains(token, ":") || strings.ContainsAny(token, " /?#\r\n\t") {
+		return nil, errors.New("missing or invalid BOT_TOKEN")
+	}
+	return telegram.New(token), nil
+}
+
+func listGroups(ctx context.Context, out io.Writer) error {
+	api, err := client()
+	if err != nil {
+		return err
+	}
+	updates, err := api.Updates(ctx, 0)
+	if err != nil {
+		return err
+	}
+	seen := map[int64]bool{}
+	for _, u := range updates {
+		m := u.Message
+		if m == nil {
+			m = u.EditedMessage
+		}
+		if m == nil || (m.Chat.Type != "group" && m.Chat.Type != "supergroup") || seen[m.Chat.ID] {
+			continue
+		}
+		seen[m.Chat.ID] = true
+		if _, err = fmt.Fprintln(out, m.Chat.ID); err != nil {
+			return err
+		}
+	}
+	if len(seen) == 0 {
+		return errors.New("no group in the first batch of updates")
+	}
+	return nil
 }
 
 func run(ctx context.Context, check, picture, replayPath, path string) error {
@@ -81,11 +135,11 @@ func run(ctx context.Context, check, picture, replayPath, path string) error {
 	if err != nil {
 		return err
 	}
-	token := os.Getenv("BOT_TOKEN")
-	if !strings.Contains(token, ":") || strings.ContainsAny(token, " /?#\r\n\t") {
-		return errors.New("missing or invalid BOT_TOKEN")
+	api, err := client()
+	if err != nil {
+		return err
 	}
-	app, err := bot.New(telegram.New(token), cfg, classifier.Score)
+	app, err := bot.New(api, cfg, classifier.Score)
 	if err != nil {
 		return err
 	}

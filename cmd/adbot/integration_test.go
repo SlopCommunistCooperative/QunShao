@@ -117,3 +117,26 @@ func TestPollThroughMediaAndModeration(t *testing.T) {
 		t.Fatal(deleted, restrictions)
 	}
 }
+
+func TestListGroups(t *testing.T) {
+	t.Setenv("BOT_TOKEN", "42:offline")
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	http.DefaultTransport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path != "/bot42:offline/getUpdates" {
+			t.Fatal(r.URL.Path)
+		}
+		defer r.Body.Close()
+		body := `{"ok":true,"result":[
+          {"message":{"chat":{"type":"private","id":5}}},
+          {"message":{"chat":{"type":"supergroup","id":-42},"text":"private text"}},
+          {"edited_message":{"chat":{"type":"supergroup","id":-42}}},
+          {"message":{"chat":{"type":"group","id":-7}}}
+        ]}`
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	var out bytes.Buffer
+	if err := listGroups(context.Background(), &out); err != nil || out.String() != "-42\n-7\n" {
+		t.Fatal(out.String(), err)
+	}
+}
