@@ -8,7 +8,7 @@ FOLDS = json.loads((MODEL_DIR / "folds.json").read_text(encoding="utf-8"))
 
 
 def normalize(text: str) -> str:
-    text = unicodedata.normalize("NFKC", text).lower()
+    text = "".join(c.lower() for c in unicodedata.normalize("NFKC", text))
     text = "".join(c for c in text if c.isalnum())
     for before, after in FOLDS:
         text = text.replace(before, after)

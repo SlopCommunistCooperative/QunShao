@@ -9,7 +9,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from features import ROOT, features, normalize
-from synthetic import generate
+from synthetic import fragments, generate
 
 SOURCES = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -56,6 +56,7 @@ def sms_rows():
 
 def corpus():
     yield from (("synthetic", *row) for row in generate())
+    yield from (("synthetic", *row) for row in fragments())
     for line in (SOURCES / "challenge.tsv").read_text(encoding="utf-8").splitlines():
         label, text = line.split("\t", 1)
         yield "challenge", "test", "manual", int(label), text
