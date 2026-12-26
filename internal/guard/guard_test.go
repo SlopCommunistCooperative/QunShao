@@ -151,3 +151,18 @@ func TestCorrectionScopeAndRestart(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestQuestionsAndObfuscatedTargets(t *testing.T) {
+	for _, text := range []string{"帮我鉴别一下刷单返利广告 https://example.test/a", "最近有研究刷单群吗 t.me/example_test", "求证日赚百元是真的吗 @example_test"} {
+		d := New(nil, nil).Judge(Event{Text: text})
+		if d.Action != Allow {
+			t.Fatal(text, d)
+		}
+	}
+	for _, text := range []string{"刷单返利 h·t·t·p·s://example.test", "账户出现异常，请向微信号 abcdef 发送验证码"} {
+		d := New(nil, nil).Judge(Event{Text: text})
+		if d.Action != Delete {
+			t.Fatal(text, d)
+		}
+	}
+}
