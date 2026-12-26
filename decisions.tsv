@@ -14,3 +14,10 @@ ts	phase	decision	why	evidence	result
 2026-12-26T00:36:20Z	feedback	指纹加入媒体标识，资料按群缓存	不让无文本贴纸共享一个纠错标签	64c1e17	贴纸和跨群隔离回归通过
 2026-12-26T00:36:20Z	policy	在完整开发集检查策略	纯模型指标不含执行条件	39339e1	3 条求证讨论误删
 2026-12-26T00:36:21Z	policy	保护求证讨论，识别穿插符号的目标和微信号	求证语境与推广同形	b70ce2e	开发样本建议误删 0/1851，独立样本正常复核降至 5 条
+2026-12-26T00:47:16Z	verification	用干净导出目录复训、回放和打包	排除未跟踪语料或本地文件的依赖	scripts/verify.sh	Go 6 包竞态测试、Python 7 项单测、类型与格式检查通过
+2026-12-26T00:47:16Z	bench	计量单核回放并核查每条动作	仅测评分不能反映完整判定成本	docs/performance.md	保留单独采样和五轮结果
+2026-12-26T00:47:16Z	linux	使用两台 VPS 临时实测	本机基准不能替代 Linux 环境	docs/bench-debian.txt	首次 SSH 签名超时，获签后完成 Debian 测试
+2026-12-26T00:47:16Z	release	兼容 Homebrew 许可路径并使用 ustar	缺失许可文件导致构建失败，macOS 扩展属性使 GNU tar 报警	scripts/package.sh	两种架构均打包，修正后重测 amd64 无解压警告
+2026-12-26T00:47:16Z	linux	核对 Debian 与 Ubuntu 上同一可执行文件	排除测试与发布程序不一致	docs/bench-ubuntu.txt	两台各 40000 个动作与预期一致
+2026-12-26T00:47:16Z	ocr	推荐中文海报先用 chi_sim	中英混合语言包把第二行误读为英文	docs/media.md	两台服务器的简体包均读出两行
+2026-12-26T00:47:16Z	cleanup	卸除测试环境并核查服务和进程	只需验证，不在远端保留程序或授权信息	docs/performance.md	两机临时目录均为零，无运行实例
