@@ -20,8 +20,8 @@ for module in github.com/makiuchi-d/gozxing golang.org/x/text golang.org/x/xerro
     cp "$dir/LICENSE" "$root/licenses/$(basename "$module")"
 done
 for arch in amd64 arm64; do
-    CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags="-s -w" -o "$root/adbot" ./cmd/adbot
-    COPYFILE_DISABLE=1 tar -czf "bin/adbot-linux-$arch.tar.gz" -C "$stage" adbot
+    CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -buildvcs=false -trimpath -ldflags="-s -w" -o "$root/adbot" ./cmd/adbot
+    COPYFILE_DISABLE=1 tar --format=ustar -czf "bin/adbot-linux-$arch.tar.gz" -C "$stage" adbot
 done
 cd bin
 if command -v sha256sum >/dev/null; then
