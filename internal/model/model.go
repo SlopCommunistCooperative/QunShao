@@ -30,9 +30,14 @@ func init() {
 
 type gram [3]rune
 
+type feature struct {
+	weight float64
+	id     int
+}
+
 type Model struct {
 	bias    float64
-	weights map[gram]float64
+	weights map[gram]feature
 }
 
 func Load(path string) (*Model, error) {
@@ -63,14 +68,14 @@ func Load(path string) (*Model, error) {
 	if file.Version != 1 || file.Bias == nil || math.Abs(*file.Bias) > 100 || len(file.Weights) == 0 {
 		return nil, errors.New("invalid or unsupported model")
 	}
-	m := &Model{*file.Bias, make(map[gram]float64, len(file.Weights))}
+	m := &Model{*file.Bias, make(map[gram]feature, len(file.Weights))}
 	for token, weight := range file.Weights {
 		if token == "" || utf8.RuneCountInString(token) > 3 || strings.ContainsRune(token, 0) || weight == nil || math.Abs(*weight) > 100 {
 			return nil, errors.New("invalid model weight")
 		}
 		var g gram
 		copy(g[:], []rune(token))
-		m.weights[g] = *weight
+		m.weights[g] = feature{weight: *weight, id: len(m.weights)}
 	}
 	return m, nil
 }
@@ -99,20 +104,27 @@ func (m *Model) Score(text string) float64 {
 		}
 	}
 	sum := m.bias
-	seen := make(map[gram]struct{})
+	// The embedded model fits in 16,384 bits. External models can be larger.
+	var local [256]uint64
+	seen := local[:]
+	if len(m.weights) > 64*len(local) {
+		seen = make([]uint64, (len(m.weights)+63)/64)
+	}
 	for n := 1; n <= 3; n++ {
 		for i := 0; i+n <= len(chars); i++ {
 			var g gram
 			copy(g[:], chars[i:i+n])
-			w, ok := m.weights[g]
+			f, ok := m.weights[g]
 			if !ok {
 				continue
 			}
-			if _, used := seen[g]; used {
+			slot := f.id / 64
+			mask := uint64(1) << (f.id % 64)
+			if seen[slot]&mask != 0 {
 				continue
 			}
-			seen[g] = struct{}{}
-			sum += w
+			seen[slot] |= mask
+			sum += f.weight
 		}
 	}
 	return 1 / (1 + math.Exp(-max(-100, sum)))

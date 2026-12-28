@@ -1,0 +1,21 @@
+Ubuntu 26.04 / WSL 2, Intel Core i5-12600K, Go 1.26.8 linux/amd64
+GOMAXPROCS=1 CGO_ENABLED=0 taskset -c 2, 16 logical CPUs, initial 1m load 0.96
+base=834b2ef, optimized=literal keyword matching + feature bitmap
+score and judge: ns/op, B/op, allocs/op. Replays: ms per process.
+short=8000, dev=2400, long=64. Output mismatches=0, short action errors=0.
+
+run	side	score	scoreB	scoreAllocs	judge	judgeB	judgeAllocs	short	dev	long
+1	base	2264.0	993	5	82682.0	5364	38	216.008	193.662	629.546
+1	optimized	1642.0	230	2	41080.0	3025	30	132.161	85.406	237.537
+2	optimized	1625.0	230	2	40152.0	3025	30	117.729	82.164	235.828
+2	base	2317.0	994	5	83263.0	5364	38	221.79	195.89	595.856
+3	base	2278.0	993	5	84809.0	5364	38	221.768	197.291	634.839
+3	optimized	1652.0	229	2	40284.0	3025	30	118.701	79.863	239.602
+4	optimized	1625.0	230	2	41000.0	3025	30	118.473	81.023	237.135
+4	base	2277.0	993	5	85207.0	5364	38	218.342	199.454	594.64
+5	base	2242.0	994	5	82439.0	5364	38	219.893	224.087	589.871
+5	optimized	1631.0	229	2	40383.0	3025	30	120.545	85.469	236.892
+6	optimized	1626.0	230	2	40141.0	3025	30	127.059	83.588	234.58
+6	base	2294.0	994	5	82537.0	5364	38	219.539	196.271	600.958
+7	base	2268.0	994	5	85208.0	5364	38	225.326	194.88	621.73
+7	optimized	1634.0	229	2	40626.0	3025	30	120.147	83.959	235.175
