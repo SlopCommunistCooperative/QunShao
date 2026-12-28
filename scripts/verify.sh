@@ -20,3 +20,4 @@ cp data/model.json data/parity/model.json
 MODEL_PARITY_DIR="$PWD/data/parity" EVAL_DATASET="$PWD/data/dataset.jsonl" go test -count=1 -race -cover ./...
 go build -trimpath -o bin/adbot ./cmd/adbot
 bin/adbot -replay examples/replay.jsonl
+uv run --frozen python training/acceptance.py
