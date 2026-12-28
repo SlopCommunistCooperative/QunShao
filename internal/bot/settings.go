@@ -11,14 +11,15 @@ import (
 const defaultReviewDays = 30
 
 type Settings struct {
-	Chats      map[int64]bool
-	Mode       string
-	ReviewMode string
-	ReviewDays int
-	OCRLang    string
-	LabelsPath string
-	ScanImages bool
-	ScanBio    bool
+	Chats        map[int64]bool
+	BotAllowlist map[int64]bool
+	Mode         string
+	ReviewMode   string
+	ReviewDays   int
+	OCRLang      string
+	LabelsPath   string
+	ScanImages   bool
+	ScanBio      bool
 }
 
 func (s Settings) canModerate() bool {
@@ -68,6 +69,17 @@ func ParseSettings(get func(string) string) (Settings, error) {
 			}
 			s.Chats[id] = key == "ML_CHAT_IDS"
 		}
+	}
+	if value := strings.TrimSpace(get("BOT_ALLOWLIST")); value != "" {
+		allowed := make(map[int64]bool)
+		for _, item := range strings.Split(value, ",") {
+			id, err := strconv.ParseUint(strings.TrimSpace(item), 10, 63)
+			if err != nil || id == 0 {
+				return s, errors.New("BOT_ALLOWLIST requires comma-separated positive numeric bot IDs")
+			}
+			allowed[int64(id)] = true
+		}
+		s.BotAllowlist = allowed
 	}
 	if s.OCRLang != "" && (get("ML_CHAT_IDS") == "" || len(s.OCRLang) > 64 || !regexp.MustCompile(`^[a-zA-Z0-9_]+(\+[a-zA-Z0-9_]+)*$`).MatchString(s.OCRLang)) {
 		return s, errors.New("OCR_LANG requires valid language names and ML_CHAT_IDS")
