@@ -1,0 +1,52 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+config=/etc/adbot.env
+unit=adbot.service
+
+if (( EUID != 0 )) || [[ ! -f $config || -L $config ]]; then
+    echo '请先安装 /etc/adbot.env，并使用 sudo 运行本命令。' >&2
+    exit 1
+fi
+
+while true; do
+    read -r -p 'Telegram 群 ID（负数，多个用英文逗号分隔）: ' chats
+    [[ $chats =~ ^-[1-9][0-9]{0,17}(,-[1-9][0-9]{0,17})*$ ]] && break
+    echo '群 ID 应类似 -1001234567890。' >&2
+done
+while true; do
+    read -rs -p 'Bot Token（隐藏输入）: ' token
+    printf '\n'
+    [[ $token =~ ^[1-9][0-9]*:[A-Za-z0-9_-]+$ ]] && break
+    echo 'Token 格式不正确，请重新输入。' >&2
+done
+
+stage=$(mktemp -d /etc/.adbot-setup.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+cat "$config" > "$stage/previous"
+{
+    printf 'BOT_TOKEN=%s\nCHAT_IDS=%s\nMODE=debug\n' "$token" "$chats"
+    awk '!/^[[:space:]]*(BOT_TOKEN|CHAT_IDS|MODE)[[:space:]]*=/' "$config"
+} > "$stage/next"
+unset token
+was_active=no
+if systemctl is-active --quiet "$unit"; then was_active=yes; fi
+systemctl enable --quiet "$unit"
+mv "$stage/next" "$config"
+if systemctl restart "$unit"; then
+    invocation=$(systemctl show -p InvocationID --value "$unit")
+    for ((i=0; i<15; i++)); do
+        sleep 1
+        systemctl is-active --quiet "$unit" || break
+        if [[ -n $invocation ]] && journalctl --no-pager -o cat "_SYSTEMD_INVOCATION_ID=$invocation" |
+                grep -F 'INFO bot ready' | grep -F 'mode=debug' >/dev/null; then
+            echo '群哨已连接 Telegram，当前为 debug 模式。请在群内发送 /adstatus 核对。'
+            exit 0
+        fi
+    done
+fi
+systemctl stop "$unit"
+mv "$stage/previous" "$config"
+if [[ $was_active == yes ]]; then systemctl start "$unit"; fi
+echo '未确认调试启动成功，已恢复原配置。请检查令牌、网络及 sudo journalctl -u adbot -n 20。' >&2
+exit 1

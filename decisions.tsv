@@ -43,3 +43,4 @@ ts	phase	decision	why	evidence	result
 2026-12-28T03:22:49Z	penalty	按群和成员长期累计确认违规，首犯警告、再犯禁言 30 分钟、第三次封禁，受 MODE 和权限限制	管理员确认和符合升级条件的自动删除共用同一计数，按原消息编号去重，临时复核不计次	internal/bot/penalty.go, internal/bot/violations.go	模拟重启、重复操作、跨群及跨机器人隔离，检查失败时不新增未保存的处罚
 2026-12-28T03:22:49Z	appeal	警告和禁言提醒仅允许当事人申诉，管理员决定通过或驳回	独立提醒在删帖后仍可操作，复核禁言在原卡处理，解除前比对成员状态与期限	internal/bot/appeal.go, internal/bot/appeal_test.go, internal/telegram/review_test.go	模拟身份冒用、重复提交、批准驳回、权限变化、旧卡和解禁重试。完整检查、2464 条消息回放及 73 个文档链接检查通过
 2026-12-28T04:37:05Z	debug	新增只读调试模式，复核和处罚在原话题预览，放行消息通过 /adwhy 查询	群管理员可验证分级复核和连续违规处置，模拟计数与正式处罚隔离，调试日志不含消息正文	internal/bot/debug.go, internal/bot/debug_test.go, docs/operations.md	通过静态检查、竞态检测、命令与旧按钮只读测试、原话题提醒和连续违规模拟，2464 条样例原有判定一致
+2026-12-28T07:10:27Z	debug-setup	用交互命令填写群号与令牌并启动 debug	避免令牌进入命令参数与历史，配置未填时跳过启动	deploy/adbot-debug-setup, docs/operations.md	Ubuntu 24.04 上通过 8 项 debug 测试和离线回放，用临时模拟服务核对格式校验、成功启动与失败回滚，未使用真实令牌

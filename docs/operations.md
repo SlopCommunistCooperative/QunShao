@@ -92,6 +92,21 @@ sudo journalctl -u adbot -f
 
 编辑 `/etc/adbot.env` 后执行 `sudo systemctl restart adbot`。如需恢复内置模型，清空 `MODEL_PATH` 后重启。出现 401 检查令牌，409 检查重复轮询或 webhook，403 检查成员与管理权限。收到限流或网络错误时查看日志。为避免重复处罚，单次操作失败不自动补发。请保持主机时钟同步，过旧的更新会跳过。
 
+### 交互式配置 debug 模式
+
+已安装上述程序、服务和配置文件的 Ubuntu 主机可选装以下工具。初次安装时可以先用权限为 0600 的 `.env.example` 作为 `/etc/adbot.env`。请保留已有配置，不要覆盖令牌。
+
+```sh
+sudo install -m 0755 deploy/adbot-debug-setup /usr/local/sbin/adbot-debug-setup
+sudo install -Dm 0644 deploy/adbot.service.d/configured.conf /etc/systemd/system/adbot.service.d/configured.conf
+sudo systemctl daemon-reload
+sudo /usr/local/sbin/adbot-debug-setup
+```
+
+远程执行最后一条命令时使用 `ssh -t` 分配终端。按提示输入负数群号及令牌。令牌不回显，不要把它写在命令行里。脚本保留其他配置，将模式设为 `debug`，启用并重启服务。如果 15 秒内未从本次启动日志确认机器人已就绪，会恢复原配置。两项必填值缺失时，服务跳过启动。
+
+启动成功表示 Telegram 已确认机器人身份。请在目标群发送 `/adstatus` 验证群号和权限。调试消息在群中公开，不会执行处罚。
+
 ## 首次上线
 
 管理员在群里发送 `/adstatus` 确认当前配置。用普通测试账号发送自造样例，检查日志中的 `chat`、`message`、`action` 和 `reasons`，再用正常对话和防骗提醒检查误报。确认后可以将 `MODE` 改为 `delete`。需要停止自动处置时恢复为 `observe`。每次更改配置都要按对应的部署方式重新加载。
