@@ -43,6 +43,7 @@ type review struct {
 	Appealed              bool `json:",omitempty"`
 	chat, expires         int64
 	canMute               bool
+	fromBot               bool
 }
 
 func (r *review) buttons(days int) [][]telegram.InlineButton {
@@ -100,14 +101,15 @@ func (b *Bot) openReview(ctx context.Context, m *telegram.Message, ev guard.Even
 	if short >= maxReviews && previous == nil {
 		return nil
 	}
-	me, target, err := b.moderationMembers(ctx, ev.ChatID, ev.Actor)
+	me, target, err := b.messageMembers(ctx, ev.ChatID, ev.Actor, ev.SentByBot())
 	if err != nil || (ev.Actor > 0 && target.Status != "member" && !previous.matchesMute(target)) || !fresh(ev.Time) {
 		return err
 	}
 	r := &review{
 		chat: ev.ChatID, Original: ev.ID, Actor: ev.Actor, Thread: m.MessageThreadID,
 		Sent: m.Date, Edited: m.EditDate, Signature: guard.Signature(ev),
-		canMute: ev.Actor > 0 && m.Chat.Type == "supergroup" && me.CanRestrictMembers &&
+		fromBot: ev.SentByBot(),
+		canMute: ev.Actor > 0 && !ev.SentByBot() && m.Chat.Type == "supergroup" && me.CanRestrictMembers &&
 			(b.cfg.Mode == "mute" || b.cfg.Mode == "ban"),
 	}
 	if previous.matchesMute(target) {
@@ -326,7 +328,7 @@ func (b *Bot) decideReview(ctx context.Context, r *review, admin telegram.Member
 	if (r.Signature == "") != (action == reviewRelease) {
 		return "原消息已变化，旧按钮失效。", nil
 	}
-	me, target, err := b.moderationMembers(ctx, r.chat, r.Actor)
+	me, target, err := b.messageMembers(ctx, r.chat, r.Actor, r.fromBot)
 	if err != nil {
 		return "无法核实权限或成员身份，请稍后重试。", err
 	}
@@ -374,7 +376,7 @@ func (b *Bot) decideReview(ctx context.Context, r *review, admin telegram.Member
 		return "无效操作。", nil
 	}
 	var penaltyErr error
-	if confirm {
+	if confirm && !r.fromBot {
 		var result string
 		result, penaltyErr = b.penalize(ctx, r, penalty, held)
 		status += result

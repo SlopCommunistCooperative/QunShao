@@ -68,6 +68,9 @@ func (b *Bot) event(ctx context.Context, m *telegram.Message, at int64, edited b
 		ev.Actor, ev.Profile, ev.Username = c.ID, c.Title, c.Username
 	} else {
 		ev.Actor, ev.Profile, ev.Username = m.From.ID, strings.TrimSpace(m.From.FirstName+" "+m.From.LastName), m.From.Username
+		if m.From.IsBot {
+			ev.BotID = m.From.ID
+		}
 	}
 	ev.Bio = b.bio(ctx, ev.ChatID, ev.Actor)
 	switch {
@@ -90,7 +93,8 @@ func (b *Bot) event(ctx context.Context, m *telegram.Message, at int64, edited b
 			ev.Forward = f.SenderUserName
 		}
 	}
-	if m.ViaBot != nil {
+	if ev.BotID == 0 && m.ViaBot != nil && m.ViaBot.IsBot && m.ViaBot.ID > 0 {
+		ev.BotID = m.ViaBot.ID
 		ev.Forward += " " + m.ViaBot.Username
 	}
 	if m.ReplyMarkup != nil {

@@ -88,7 +88,7 @@ func (e *Engine) CorrectSignature(signature string, spam bool) error {
 			x.strike = false
 			x.fragment = ""
 			x.target = ""
-			x.decision = Decision{Action: Allow, Reasons: []string{"管理员匹配"}}
+			x.decision = Decision{Action: Allow, Reasons: []string{"管理员匹配"}, BotID: x.decision.BotID}
 			if spam {
 				x.decision.Action = Delete
 			}

@@ -155,7 +155,7 @@ func TestSkipUntrustedAndAutomaticSources(t *testing.T) {
 		func(m *telegram.Message) { m.Chat.ID = -20 },
 		func(m *telegram.Message) { m.Chat.Type = "private" },
 		func(m *telegram.Message) { m.From = nil },
-		func(m *telegram.Message) { m.From.IsBot = true },
+		func(m *telegram.Message) { m.From = &telegram.User{IsBot: true, ID: 90} },
 		func(m *telegram.Message) { m.Date -= 500 },
 		func(m *telegram.Message) { m.SenderChat = &m.Chat },
 		func(m *telegram.Message) {

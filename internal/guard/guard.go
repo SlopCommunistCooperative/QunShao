@@ -31,6 +31,7 @@ type Event struct {
 	ChatID   int64    `json:"chat_id"`
 	ID       int64    `json:"message_id"`
 	Actor    int64    `json:"actor_id"`
+	BotID    int64    `json:"bot_id,omitempty"`
 	Time     int64    `json:"time"`
 	Edited   bool     `json:"edited,omitempty"`
 	Text     string   `json:"text,omitempty"`
@@ -44,12 +45,18 @@ type Event struct {
 	MediaKey string   `json:"media_key,omitempty"`
 }
 
+// Inline results keep the human actor. Direct messages have the bot as actor.
+func (ev Event) SentByBot() bool {
+	return ev.BotID > 0 && ev.BotID == ev.Actor
+}
+
 type Decision struct {
 	Action      Action           `json:"action"`
 	Score       float64          `json:"score"`
 	Reasons     []string         `json:"reasons,omitempty"`
 	Confidence  ReviewConfidence `json:"review_confidence,omitempty"`
 	CanEscalate bool             `json:"-"`
+	BotID       int64            `json:"bot_id,omitempty"`
 }
 
 type record struct {
@@ -70,7 +77,11 @@ func New(score func(string) float64, labels *Labels) *Engine {
 }
 
 func Signature(ev Event) string {
-	data, _ := json.Marshal([]any{ev.ChatID, ev.Actor, ev.Text, ev.Links, ev.Profile, ev.Username, ev.Bio, ev.OCR, ev.QR, ev.Forward, ev.MediaKey})
+	fields := []any{ev.ChatID, ev.Actor, ev.Text, ev.Links, ev.Profile, ev.Username, ev.Bio, ev.OCR, ev.QR, ev.Forward, ev.MediaKey}
+	if ev.BotID > 0 {
+		fields = append(fields, ev.BotID)
+	}
+	data, _ := json.Marshal(fields)
 	hash := sha256.Sum256(data)
 	return hex.EncodeToString(hash[:])
 }
@@ -90,13 +101,14 @@ func (e *Engine) Judge(ev Event) Decision {
 		if spam {
 			action = Delete
 		}
-		r.decision = Decision{Action: action, Reasons: []string{"管理员匹配"}, CanEscalate: spam && ev.Actor > 0}
+		r.decision = Decision{Action: action, Reasons: []string{"管理员匹配"}, CanEscalate: spam && ev.Actor > 0 && !ev.SentByBot()}
 		if r.decision.CanEscalate {
 			r.decision.escalate(e.history(r).strikes)
 		}
 	} else {
 		r.decision = e.evaluate(ev, &r)
 	}
+	r.decision.BotID = ev.BotID
 	e.recent = append(e.recent, r)
 	return r.decision
 }
@@ -163,7 +175,7 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	switch {
 	case body.strong():
 		d.Action = Delete
-		d.CanEscalate = ev.Actor > 0 && ev.OCR == "" && len(ev.QR) == 0 && body.target != "" && (body.risk || body.secret)
+		d.CanEscalate = ev.Actor > 0 && !ev.SentByBot() && ev.OCR == "" && len(ev.QR) == 0 && body.target != "" && (body.risk || body.secret)
 	case profile.strong() && (profile.target != "" || body.pitch):
 		add("资料含明确诱导")
 		d.Action = Delete

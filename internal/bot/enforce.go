@@ -14,6 +14,10 @@ import (
 )
 
 func (b *Bot) moderationMembers(ctx context.Context, chat, actor int64) (me, target telegram.Member, err error) {
+	return b.messageMembers(ctx, chat, actor, false)
+}
+
+func (b *Bot) messageMembers(ctx context.Context, chat, actor int64, fromBot bool) (me, target telegram.Member, err error) {
 	me, err = b.api.Member(ctx, chat, b.self.ID)
 	if err != nil {
 		return me, target, err
@@ -23,7 +27,7 @@ func (b *Bot) moderationMembers(ctx context.Context, chat, actor int64) (me, tar
 	}
 	if actor > 0 {
 		target, err = b.api.Member(ctx, chat, actor)
-		if err == nil && (target.User.ID != actor || target.User.IsBot) {
+		if err == nil && (target.User.ID != actor || target.User.IsBot != fromBot || (fromBot && (actor == b.self.ID || b.cfg.BotAllowlist[actor]))) {
 			err = errors.New("unexpected member identity")
 		}
 	}
@@ -31,7 +35,7 @@ func (b *Bot) moderationMembers(ctx context.Context, chat, actor int64) (me, tar
 }
 
 func (b *Bot) enforce(ctx context.Context, ev guard.Event, m *telegram.Message, d guard.Decision, previous *review) error {
-	me, target, err := b.moderationMembers(ctx, ev.ChatID, ev.Actor)
+	me, target, err := b.messageMembers(ctx, ev.ChatID, ev.Actor, ev.SentByBot())
 	if err != nil {
 		return err
 	}
@@ -46,7 +50,7 @@ func (b *Bot) enforce(ctx context.Context, ev guard.Event, m *telegram.Message, 
 		return fmt.Errorf("delete: %w", err)
 	}
 	slog.Info("deleted", "chat", ev.ChatID, "message", ev.ID)
-	if target.Status == "restricted" || !d.CanEscalate || ev.Actor <= 0 {
+	if target.User.IsBot || target.Status == "restricted" || !d.CanEscalate || ev.Actor <= 0 {
 		return nil
 	}
 	r := &review{chat: ev.ChatID, Actor: ev.Actor, Original: ev.ID, Thread: m.MessageThreadID, Signature: guard.Signature(ev)}
@@ -136,7 +140,7 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 	}
 	if name == "/adspam" && b.cfg.canModerate() {
 		actor, signature, found := engine.Subject(id)
-		if found && actor > 0 {
+		if found && actor > 0 && actor != d.BotID {
 			me, target, err := b.moderationMembers(ctx, m.Chat.ID, actor)
 			if err != nil || target.Status != "member" {
 				return true, errors.Join(err, b.api.Send(ctx, m.Chat.ID, "无法确认普通成员身份，未执行操作。"))

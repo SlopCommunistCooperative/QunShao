@@ -39,6 +39,7 @@ type Bot struct {
 	reviews    map[int64]map[int64]*review
 	violations map[int64]map[int64]violation
 	joins      map[int64]*joinWindow
+	botNotice  map[int64]time.Time
 }
 
 func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
@@ -53,6 +54,7 @@ func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
 	b.reviews = make(map[int64]map[int64]*review)
 	b.violations = make(map[int64]map[int64]violation)
 	b.joins = make(map[int64]*joinWindow)
+	b.botNotice = make(map[int64]time.Time)
 	for id, ml := range cfg.Chats {
 		b.joins[id] = &joinWindow{people: make(map[int64]*arrival)}
 		b.violations[id] = make(map[int64]violation)
@@ -222,7 +224,9 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 		if m.SenderChat.ID >= 0 || m.SenderChat.ID == m.Chat.ID || m.SenderChat.Type != "channel" {
 			return nil
 		}
-	} else if m.From == nil || m.From.IsBot || m.From.ID <= 0 || m.From.ID == b.self.ID {
+	} else if m.From == nil || m.From.ID <= 0 || m.From.ID == b.self.ID {
+		return nil
+	} else if m.From.IsBot && b.cfg.BotAllowlist[m.From.ID] {
 		return nil
 	}
 	at := m.Date
@@ -232,13 +236,13 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 	if !fresh(at) {
 		return nil
 	}
-	if m.SenderChat == nil && !edited && strings.HasPrefix(m.Text, "/ad") {
+	if m.SenderChat == nil && !m.From.IsBot && m.ViaBot == nil && !edited && strings.HasPrefix(m.Text, "/ad") {
 		handled, err := b.command(ctx, m, engine)
 		if err != nil || handled {
 			return err
 		}
 	}
-	if m.Text == "" && m.Caption == "" && m.Document == nil && m.Sticker == nil && len(m.Photo) == 0 {
+	if m.Text == "" && m.Caption == "" && m.Document == nil && m.Sticker == nil && len(m.Photo) == 0 && m.ReplyMarkup == nil {
 		return nil
 	}
 	ev := b.event(ctx, m, at, edited)
@@ -254,9 +258,17 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 		return nil
 	}
 	if d.Action == guard.Review {
+		if ev.SentByBot() && b.replyToSelf(m) {
+			return nil
+		}
 		return b.openReview(ctx, m, ev, d, previous)
 	}
 	return b.enforce(ctx, ev, m, d, previous)
+}
+
+func (b *Bot) replyToSelf(m *telegram.Message) bool {
+	parent := m.ReplyToMessage
+	return parent != nil && parent.From != nil && parent.From.ID == b.self.ID
 }
 
 func fresh(at int64) bool {
