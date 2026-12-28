@@ -84,3 +84,21 @@ go test -count=1 -race -run 'Membership|InspectJoin|Debug' ./internal/telegram .
 - [模拟长轮询](../cmd/adbot/membership_test.go)分批送达系统消息和成员状态，验证去重、群内调试提醒，以及 Telegram 拒绝回复系统消息时的处理。检查请求中没有删除、禁言或封禁操作。
 
 Ubuntu amd64 上的上述测试共 21 项通过。线上仅核对单实例、配置、数据卷、订阅和轮询，未安排真实成员进退群。现有普通消息评估指标不代表入群广告检出率。
+
+### 按钮引流与机器人直发
+
+```sh
+go test -count=1 -race -run 'Links|BotAds|InlineBot|BotAllowlist|DirectBot|Button|Debug|Membership' ./internal/telegram ./internal/guard ./internal/bot ./cmd/adbot
+```
+
+Ubuntu amd64 上通过 35 项回归测试，包含已有调试和入群用例。另用断网容器回放以下三条合成消息。
+
+|样例|升级后建议|
+|---|---|
+|内联卡片「查询成功」，「查看详情」跳到私群邀请|低置信度复核，升级前放行|
+|「今日简报」，「查看全文」链接到具体频道文章|放行|
+|机器人直接发布「刷单返利」并附联系方式|删除消息，不累计成员违规|
+
+[按钮解析](../internal/guard/buttons_test.go)与[联合判定](../internal/guard/button_decision_test.go)覆盖不同链接写法、相似域名、邀请码大小写、跨账号时间边界、误报和纠错隔离。[发送身份测试](../internal/bot/bot_sender_test.go)覆盖自身、同名冒用、管理员机器人、身份变化、复核与防循环。[内联白名单](../internal/bot/inline_test.go)验证成员正文和隐藏链接仍需检查。
+
+[模拟长轮询](../cmd/adbot/bot_ads_test.go)分批送入机器人直发、内联消息、白名单、回调数据和编辑后的按钮。验证四条预览对应的原消息、依据和数字 ID，遇到非预期网络请求或实际处罚请求即失败。未在真实群投放测试广告。这些用例不衡量线上检出率。

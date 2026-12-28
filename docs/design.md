@@ -35,11 +35,21 @@ if enabled { enforce(decision) }
 ## Telegram 边界
 
 - [Update](https://core.telegram.org/bots/api#update) 订阅 `message`、`edited_message`、`callback_query` 和 `chat_member`。同批相同群号与消息号取最后一版。消息、编辑和成员变更只接受过去 120 秒至未来 30 秒内的时间戳。无通用群历史回读，未见的编辑、私聊和离线积压可能遗漏。
-- [Message](https://core.telegram.org/bots/api#message) 中的 `sender_chat` 优先于兼容用的 `from`。不处罚匿名群管理身份，不对频道所有者调用封禁接口。跳过关联频道自动转发、普通机器人账号和非群聊。检查文本、说明、贴纸、照片和文件，未做视频逐帧、语音转写、头像识别或全群成员扫描。
+- [Message](https://core.telegram.org/bots/api#message) 中的 `sender_chat` 优先于兼容用的 `from`。不处罚匿名群管理身份，不对频道所有者调用封禁接口。跳过关联频道自动转发、群哨自己、白名单机器人直发及非群聊。检查文本、说明、贴纸、照片和文件，未做视频逐帧、语音转写、头像识别或全群成员扫描。
 - [MessageEntity](https://core.telegram.org/bots/api#messageentity) 的偏移以 UTF-16 单元计。`text_link` 直接取目标，提取 [InlineKeyboardButton](https://core.telegram.org/bots/api#inlinekeyboardbutton) 的 URL、登录或 Web App 地址。可见昵称取自当前消息，不支持历史昵称追溯。
 - [getChat](https://core.telegram.org/bots/api#getchat) 可能无法访问用户私聊资料。[ChatFullInfo](https://core.telegram.org/bots/api#chatfullinfo) 的简介为可选值。按群和发送者缓存，成功 10 分钟，失败 1 分钟，最多 1,024 项。缓存期间资料变化有延迟。没有跨群用户画像。
 - 处理普通发言前用 [getChatMember](https://core.telegram.org/bots/api#getchatmember) 检查机器人的删除权限，用户必须明确是普通成员。查询失败、群主、管理员、已退出者均跳过。已限制者仅允许处理同一条消息的复核禁言，见[人工复核](#人工复核)。频道只核验机器人权限。普通群只尝试删除，升级动作限超级群。Telegram 还会限制[删除时效](https://core.telegram.org/bots/api#deletemessage)和[禁言期限](https://core.telegram.org/bots/api#restrictchatmember)。
 - 更新按序处理，下一轮以偏移量确认。自动判定仅在删除成功后计次，管理员可直接确认违规。接口调用没有跨请求事务，权限或消息在请求之间仍可能变化。进程异常退出后末批可能重放，先前已删除的消息再次删除失败不会记分。程序不恢复被删内容。
+
+## 按钮与发送身份
+
+只把按钮文字和 URL 依次拼入正文会丢失对应关系，还会让邀请码里的随机字符影响模型分数。[消息转换](../internal/bot/event.go)保留每个按钮的文字和目标，[按钮判定](../internal/guard/buttons.go)逐项分析。明文 URL、登录及 Web App 地址只在本地解析，回调数据不当成网址。模型仍检查正文及原有消息实体，按钮独立走规则。明确推广或索取凭证的按钮可建议删除，单凭可疑跳转只建议复核。
+
+按 [Telegram 深链格式](https://core.telegram.org/api/links)统一邀请、公开用户名和应用入口。邀请令牌区分大小写，启动参数按摘要区分。每条消息选取一个可疑目标，与本群近 120 秒内其他发送者的目标关联。多人分享同一目标只提供辅助依据。按钮内容和机器人 ID 参与纠错指纹，换目标或换机器人后重新判断。
+
+机器人直发时，`actor_id` 和 `bot_id` 指向同一机器人。内联卡片保留实际发送者的 `actor_id`，`via_bot` 仅提供来源。只有 Telegram 标明的机器人身份可匹配白名单，转发来源无豁免。按[白名单说明](operations.md#按钮引流与机器人白名单)区分对整条消息和对内联键盘的信任。
+
+正式处置直发广告前，用 `getChatMember` 核对双方数字 ID、目标机器人身份与普通成员状态、群哨的删除权限。复核按钮再次核验。机器人不进入临时禁言、违规计次及申诉流程。拒绝由机器人或内联结果触发的管理命令，遇到机器人回复群哨时停止发卡，调试预览另按群限频，避免相互自动回复。
 
 ## 入退群事件
 

@@ -47,3 +47,5 @@ ts	phase	decision	why	evidence	result
 2026-12-28T07:49:33Z	compose	使用单个 Compose 服务复用现有配置和持久卷	保持 debug 模式并避免 Telegram 重复轮询	compose.yaml, docs/operations.md	比对 11 个运行配置项，迁移前无落盘数据。验证卷权限、单实例和轮询后清理旧 systemd 部署
 2026-12-28T08:05:50Z	membership	独立检查新成员资料，按群合并入退群提示和成员状态	避免误罚邀请人、重复统计、把被踢当秒退或因集中入群误删正常提示	internal/bot/membership.go, internal/guard/join.go, docs/validation.md	30 秒内主动退出与 60 秒内不同账号关联。仅处理有广告证据的系统消息，不累计违规。全量检查、竞态测试和模拟长轮询通过
 2026-12-28T08:05:50Z	compose	保留原配置与数据卷，单实例更新到入群检测版，继续使用 debug	验证新订阅和只读模式，避免旧实例并发轮询	compose.yaml, docs/operations.md, docs/validation.md	Ubuntu 通过 21 项回归和断网推理。比对构建源码、环境变量与数据卷，确认 chat_member 已订阅且无轮询错误。普通成员仅依赖实际送达的系统消息
+2026-12-28T09:34:36Z	bot-ads	分开检查按钮文案与目标，按数字 ID 信任机器人直发或内联键盘	回放发现拼接邀请码会影响普通文章评分。身份独立核验避免处罚机器人或让成员借白名单逃避检测	internal/guard/buttons.go, internal/bot/event.go, cmd/adbot/bot_ads_test.go	检查普通文章、伪装邀请、同目标、编辑、冒用和回调。全量检查通过。确认广告按钮不对直发机器人计次或禁言
+2026-12-28T09:34:36Z	compose	原配置与数据卷不变，单实例更新 debug，并开启 Telegram 机器人互通	普通机器人发言需满足 Telegram 的投递条件，程序处理已送达事件并阻止自动回复循环	docs/operations.md, docs/validation.md, https://core.telegram.org/bots/api#setmysettings	Ubuntu 35 项测试与三条容器离线回放通过。核验源码、环境、模型开关、数据卷和轮询，互通设置 API 返回成功。未主动向实群发送测试消息

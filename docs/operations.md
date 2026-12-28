@@ -131,6 +131,7 @@ sudo /usr/local/sbin/adbot-debug-setup
 |---|---|---|
 |BOT_TOKEN|必填|BotFather 令牌|
 |CHAT_IDS|必填|允许处理的负群号，英文逗号分隔|
+|BOT_ALLOWLIST|空|信任的机器人数字 ID，英文逗号分隔。作用于此实例的所有群，见[白名单说明](#按钮引流与机器人白名单)|
 |MODE|observe|所有已配置群的运行模式与处罚上限，支持 `observe`、`debug`、`delete`、`mute`、`ban`|
 |REVIEW_MODE|hold|按置信度分级复核，可选 `buttons` 或 `off`。受 MODE 和群权限限制|
 |REVIEW_MUTE_DAYS|30|仅用于 `buttons` 模式的手动禁言，整数 1 至 365。已有禁言沿用原期限|
@@ -169,9 +170,34 @@ sudo /usr/local/sbin/adbot-debug-setup
 |`model_enabled`、`score`|本群是否启用模型及模型分数。未启用时分数为 0|
 |`review_confidence`、`can_escalate`|复核置信度、是否符合自动计次的判定条件|
 |`edited`、`links`、`forwarded`|是否为编辑消息、提取的链接数、是否有转发来源信息|
+|`bot_id`、`direct_bot`、`buttons`|机器人数字 ID（0 表示无）、是否由该机器人直接发送、参与判定的按钮数|
 |`bio`、`media`、`ocr`、`qr`|是否取得简介、媒体标识、识别文字，以及二维码数量|
 
 调试模式沿用本群原有模型、资料与图片识别开关，日志不含消息正文、昵称、简介、链接地址或图片内容。调试期间不删除消息、不限制成员，也不写入违规记录。`/adspam`、`/adham` 和既有卡片按钮均不修改记录。切换模式不会解除已有禁言。
+
+### 按钮引流与机器人白名单
+
+群成员用内联机器人发送的卡片随成员消息一起检查。若还要接收其他机器人在群里的普通发言，在 [@BotFather](https://t.me/BotFather) 为群哨开启 Bot-to-Bot Communication Mode，同时关闭 Group Privacy 或给群哨管理员身份。也可通过 [setMySettings](https://core.telegram.org/bots/api#setmysettings) 单独设定 `can_communicate_with_bots=true`。该开关作用于机器人账号，群哨只处理 `CHAT_IDS` 中的群。程序启动时不会主动改动 Telegram 设置。详见 [Telegram 的群内机器人通信规则](https://core.telegram.org/bots/features#bot-to-bot-communication)。
+
+|群里看到的内容|处理方式|
+|---|---|
+|「查询成功」下的「查看详情」跳转到私群邀请|标明文案和目标不符，只有这条线索时按低置信度复核|
+|「下载文件」「解除限制」跳到 Telegram 公开用户名或应用深链|提示核查，单凭公开地址无法确认对方是群、个人还是应用|
+|「查看全文」链接到具体频道文章|不因跳转到这篇文章触发复核|
+|其他机器人直接发布明确广告|正式模式核验群哨的删除权限及对方的普通机器人身份，最多删除原消息。管理员机器人受保护，不对机器人记次、禁言或封禁|
+|按下后才由对方服务决定跳转的回调按钮|检查可见文案，无法预知后续页面。群哨不会点击按钮、加入目标群或打开链接|
+
+在 `debug` 下回复原消息发送 `/adwhy` 可查看参与判定的机器人 ID。请核实身份后再把受信任的 ID 写入 `.env`，例如以下两个示例编号。
+
+```dotenv
+BOT_ALLOWLIST=123456789,5000000001
+```
+
+默认白名单为空。改动后在 Compose 项目目录运行 `docker compose up -d --no-build --force-recreate bot`。重建会清空近期查询和协同判断缓存。多余空格和重复编号会被忽略，负数、0、用户名或空项会导致启动失败。
+
+- 白名单机器人直发的整条消息跳过检测。昵称、签名及转发来源不能获得豁免。
+- 具名成员通过白名单机器人发消息时，仅信任该机器人的内联键盘和来源，仍检查成员资料、正文、隐藏链接和媒体。
+- 群哨忽略自身消息，不执行其他机器人或内联结果中的管理命令。其他机器人回复群哨时，群哨不会继续发送预览或复核卡。机器人直发的调试预览每群 20 秒至多一条，逐条判定仍可查看日志。
 
 ### 入群广告与秒退
 
