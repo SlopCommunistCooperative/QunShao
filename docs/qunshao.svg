@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="248" viewBox="0 0 960 248" role="img" aria-labelledby="title desc">
+  <title id="title">群哨对两条群消息的判定</title>
+  <desc id="desc">刷单返利，日赚五百，加我。建议删除。警惕刷单返利，别转钱。放行。</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".35">
+      <stop stop-color="#134b59"/>
+      <stop offset="1" stop-color="#101d35"/>
+    </linearGradient>
+    <path id="star" d="M0-7Q1-1 7 0Q1 1 0 7Q-1 1-7 0Q-1-1 0-7"/>
+    <g id="eye">
+      <circle r="35" fill="#ffefc5"/>
+      <circle cx="3" r="24" fill="#142941"/>
+      <circle cx="7" cy="-7" r="7" fill="white"/>
+      <circle cx="-4" cy="6" r="3" fill="#7ce1d0"/>
+    </g>
+    <clipPath id="frame"><rect width="960" height="248" rx="20"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="960" height="248" fill="url(#sky)"/>
+    <circle cx="126" cy="125" r="100" fill="#57e6cf" opacity=".09"/>
+    <circle cx="126" cy="125" r="114" stroke="#57e6cf" stroke-opacity=".18" fill="none"/>
+    <g fill="#ffda83">
+      <use href="#star" x="45" y="42"/>
+      <use href="#star" x="222" y="77"/>
+      <use href="#star" x="149" y="25"/>
+      <path d="M252 13a16 16 0 1 0 15 24 17 17 0 0 1-15-24"/>
+    </g>
+    <g fill="#87d9ca">
+      <circle cx="27" cy="94" r="2"/><circle cx="94" cy="26" r="2"/>
+      <circle cx="218" cy="153" r="3"/><circle cx="236" cy="185" r="1.5"/>
+      <circle cx="48" cy="161" r="2"/><circle cx="191" cy="33" r="1.5"/>
+    </g>
+    <path fill="#0d253a" d="M0 239Q113 187 252 203L264 209Q112 205 0 269"/>
+    <path fill="#58cfbb" d="M68 94Q126 43 184 94L192 153Q195 211 126 211T60 153Z"/>
+    <ellipse cx="126" cy="169" rx="47" ry="40" fill="#b9f2df"/>
+    <path d="M60 120Q33 148 55 206Q84 186 84 148M192 120Q219 148 197 206Q168 186 168 148" fill="#269b99"/>
+    <path d="M65 86L57 43 95 62Q126 51 157 62L195 43 187 86C214 132 169 160 126 160S38 132 65 86" fill="#5cddc5"/>
+    <use href="#eye" x="93" y="109"/><use href="#eye" x="159" y="109"/>
+    <path fill="#ffb749" d="M114 133L126 126 138 133 126 147Z"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M101 168l6 5 6-5m26 0 6 5 6-5m-31 11 6 5 6-5" stroke="#55bcae" stroke-width="4"/>
+      <path d="M99 207l1 5m9-6 1 5m32-7 1 5m9-6 1 5" stroke="#ffbc51" stroke-width="8"/>
+    </g>
+    <g fill="#f0f8f8">
+      <path d="M290 36H900Q922 36 922 58V90Q922 112 900 112H290Q268 112 268 90V58Q268 36 290 36"/>
+      <path d="M290 136H900Q922 136 922 158V190Q922 212 900 212H290Q268 212 268 190V158Q268 136 290 136"/>
+      <path d="M270 84Q268 102 255 109Q267 113 288 108M270 184Q268 202 255 209Q267 213 288 208"/>
+    </g>
+    <g font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif" font-size="28" fill="#142941">
+      <text x="295" y="84"><tspan font-weight="700">刷单返利</tspan>，日赚五百，加我</text>
+      <text x="295" y="184">警惕<tspan font-weight="700">刷单返利</tspan>，别转钱</text>
+      <rect x="734" y="51" width="166" height="46" rx="23" fill="#ffe1df"/>
+      <rect x="734" y="151" width="166" height="46" rx="23" fill="#c5f3df"/>
+      <g font-size="23" font-weight="700">
+        <text x="788" y="82" fill="#a32a3b">建议删除</text>
+        <text x="811" y="182" fill="#096848">放行</text>
+      </g>
+    </g>
+    <g fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M758 67l14 14m0-14-14 14" stroke="#b53642"/>
+      <path d="M778 174l7 7 12-15" stroke="#087754"/>
+    </g>
+  </g>
+</svg>
