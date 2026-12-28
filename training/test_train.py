@@ -1,9 +1,28 @@
 import unittest
 
+from community_synthetic import FAMILIES
 from train import measure, score, train
 
 
 class TrainerTests(unittest.TestCase):
+    def test_context_permutations_do_not_make_a_rare_phrase_frequent(self):
+        family = FAMILIES[0]
+        rows = [
+            {
+                "source": "group",
+                "family": family.name,
+                "label": 1,
+                "text": prefix + "独特",
+            }
+            for prefix in family.contexts
+        ]
+        self.assertNotIn("独特", train(rows)["weights"])
+        rows.extend(
+            {"source": "elder", "label": 1, "text": "独特" + letter}
+            for letter in "甲乙丙丁戊"
+        )
+        self.assertIn("独特", train(rows)["weights"])
+
     def test_observed_metrics(self):
         rows = [(1, 0.8), (1, 0.79), (0, 0.8), (0, 0.2)]
         self.assertEqual(

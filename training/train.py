@@ -7,7 +7,13 @@ from collections import Counter
 from pathlib import Path
 
 from build import DATA, key
+from community_synthetic import FAMILIES
 from features import features, normalize
+
+SCALES = {"uci": 0.3, "youtube": 0.3, "massive": 0.25, "extra": 2.0}
+GROUP_SCALES = {family.name: 1 / len(family.contexts) for family in FAMILIES}
+MIN_SUPPORT = 6
+CHAR_PENALTY = 0.05
 
 PROBES = [
     "大家早上好呀！",
@@ -30,13 +36,18 @@ def probability(bias: float, weights: dict, grams: list[str]) -> float:
 
 def train(rows: list[dict]) -> dict:
     samples = []
-    counts: Counter[str] = Counter()
+    support: dict[str, float] = {}
     for row in rows:
         grams = features(normalize(row["text"]))
-        counts.update(grams)
-        scale = {"uci": 0.3, "extra": 2.0}.get(row["source"], 1.0)
+        scale = SCALES.get(row["source"], 1.0)
+        # Each paired ending occurs once for every introduction in its family.
+        repeated = row["source"] == "group"
+        if repeated:
+            scale = GROUP_SCALES[row["family"]]
+        for gram in grams:
+            support[gram] = support.get(gram, 0.0) + (scale if repeated else 1.0)
         samples.append((grams, row["label"], scale))
-    weights = {gram: 0.0 for gram, count in counts.items() if count >= 4}
+    weights = {g: 0.0 for g, count in support.items() if count >= MIN_SUPPORT}
     samples = [
         ([g for g in grams if g in weights], label, scale)
         for grams, label, scale in samples
@@ -52,6 +63,10 @@ def train(rows: list[dict]) -> dict:
             bias += step
             for gram in grams:
                 weights[gram] += step
+    # Discount incidental single-character matches once per distinct character.
+    for gram in weights:
+        if len(gram) == 1:
+            weights[gram] -= CHAR_PENALTY
     return {
         "version": 1,
         "bias": round(bias, 8),
@@ -110,7 +125,7 @@ def evaluate(model: dict, rows: list[dict], digest: str) -> str:
             for label in (1, 0)
         ]
         lines.append("|" + "|".join([source, *cells]) + "|")
-    for threshold in (0.5, 0.85, 0.95):
+    for threshold in (0.5, 0.85, 0.9, 0.93, 0.95):
         lines.extend(
             [
                 "",
@@ -128,10 +143,10 @@ def evaluate(model: dict, rows: list[dict], digest: str) -> str:
             "## 如何理解",
             "",
             "TP 是命中的广告，FP 是误报，TN 是正确放行，FN 是漏报。分母为零时用横线。",
-            "合成集按句式模板留出，词表与训练集共享，难度偏低。challenge 是 40 条手写中文压力样本。UCI 是英文短信，Tatoeba 以日常例句作弱负例。合计受来源比例影响。",
+            "synthetic 按模板留出，词表与训练集共享，难度偏低。challenge 是 40 条手写中文样本。group 用成对句子训练，另写 60 条中文群聊难例评估。uci 是英文短信，youtube 按视频留出，主要是英文评论。elder 为含汉字的反诈与安全场景。tatoeba 日常例句和 massive 助手请求为弱负例。合计受来源比例影响。",
             "",
             "开发时查看过这些留出集的错误。首轮模型在 0.5 阈值下命中合成广告 295/399（73.93%），手写广告 7/20（35%）。随后补充了短促销、引导操作和防骗警告的组合训练样本。表中数据用于开发阶段比较，未提供独立线上验证。",
-            "这三档是预设观测点，分数未经线上校准。未使用真实 Telegram 群聊，也未计入群内行为、身份和处罚条件，不能将表中的误报率当作误封率。部署前先观察本群的触发理由。",
+            "五档分数仅供比较，未经线上校准。未使用真实 Telegram 群聊，也未计入群内行为、身份和处罚条件，不能将表中的误报率当作误封率。详见[新旧模型与处置对比](validation.md)及[长文检查](matters.md)。",
             "",
             "## 手写压力样本的错误",
             "",
