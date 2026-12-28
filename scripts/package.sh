@@ -7,7 +7,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 root="$stage/adbot"
 mkdir -p "$root/licenses" "$root/training"
-cp -R README.md LICENSE .env.example .gitignore docs examples deploy scripts cmd internal go.mod go.sum pyproject.toml uv.lock .python-version decisions.tsv "$root/"
+cp -R README.md LICENSE .env.example .gitignore .dockerignore Dockerfile compose.yaml docs examples deploy scripts cmd internal go.mod go.sum pyproject.toml uv.lock .python-version decisions.tsv "$root/"
 cp training/*.py training/*.md training/*.tsv "$root/training/"
 goroot=$(go env GOROOT)
 if [ -f "$goroot/LICENSE" ]; then
