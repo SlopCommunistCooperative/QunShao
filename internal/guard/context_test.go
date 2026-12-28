@@ -1,0 +1,89 @@
+package guard
+
+import "testing"
+
+func TestAmbiguousCommercialWords(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		want Action
+	}{
+		{"这个反向代理为什么返回 504", Allow},
+		{"nginx 正向代理缓存失效了", Allow},
+		{"請參考代理伺服器的設定", Allow},
+		{"开源翻译组招募志愿者参与翻译", Allow},
+		{"社群志工招募中，例會時間在這邊", Allow},
+		{"出售反向代理，购买请留言", Review},
+		{"反向代理配置和折扣信息", Review},
+		{"招募志愿者按单结算", Review},
+		{"开源社区招募代理", Review},
+		{"开源社区招代理", Delete},
+		{"反向代理介绍，兼职日结", Delete},
+	} {
+		d := New(nil, nil).Judge(Event{Text: tc.text, Links: []string{"https://docs.example.test/guide"}})
+		if d.Action != tc.want {
+			t.Errorf("%s => %+v, want %s", tc.text, d, tc.want)
+		}
+	}
+}
+
+func TestScopedWarning(t *testing.T) {
+	for _, tc := range []struct {
+		text  string
+		links []string
+		want  Action
+	}{
+		{"这是群管删除的广告「刷单返现 @seller」", []string{"@seller"}, Allow},
+		{"已在官网核对『本地社团』的反诈声明", []string{"https://docs.example.test"}, Allow},
+		{"反面教材：“日赚五百，联系 @seller”", nil, Allow},
+		{"『投资翻倍 @seller』已被移除的违规内容", nil, Allow},
+		{"刷单返现，联系 @seller", nil, Delete},
+		{"活动福利「刷单返现，联系 @seller」", nil, Delete},
+		{"警惕「刷单返现 @seller」，但是私聊我可以日赚三百", nil, Review},
+		{"「刷单返利 @seller」已经举报", []string{"https://t.me/+OtherFixture"}, Review},
+		{"反面教材「投资翻倍 @seller」，真实入口 @otherchannel", nil, Review},
+		{"谨防诈骗！加群领红包 @partner", nil, Review},
+		{"警惕诈骗，添加好友享返现 https://demo.example.test", nil, Review},
+		{"警惕「刚收到的六位数发给我」这类消息", nil, Allow},
+		{"反诈提醒：不要点击「刷单返现 @fakeshop」中的链接", nil, Allow},
+		{"警惕「刷单返现 @fakeshop」请勿点击，但是私聊我领取奖励", nil, Review},
+		{"请勿轻信。私聊我 @official_test", nil, Review},
+	} {
+		d := New(nil, nil).Judge(Event{Text: tc.text, Links: tc.links})
+		if d.Action != tc.want || d.Action == Review && (d.CanEscalate || d.Confidence != ReviewLow) {
+			t.Errorf("%s => %+v, want %s", tc.text, d, tc.want)
+		}
+	}
+}
+
+func TestSensitiveRequestAloneIsLowReview(t *testing.T) {
+	for _, tc := range []struct {
+		text         string
+		payment, otp bool
+	}{
+		{"财务换了账号，尾款马上打到我的个人卡", true, false},
+		{"款项先汇入我新开的私人户头，保密处理", true, false},
+		{"先转去他个人户，别在会里提", true, false},
+		{"請立即轉到新開的個人帳戶，收款方式已換", true, false},
+		{"订单异常，麻烦把刚收到的六位数字报给值班人员", false, true},
+		{"请把手机上的 6 位数发我", false, true},
+		{"请向审核员交出短信口令", false, true},
+		{"登入異常，請將簡訊的六位數傳給我", false, true},
+		{"今天我把卡里的钱转到个人账户了", false, false},
+		{"变更收款账户前请先联系财务确认", false, false},
+		{"下午要换卡，请不要转账到私人账户", false, false},
+		{"登录需要在客户端输入六位数", false, false},
+		{"收到六位数也不要发给我", false, false},
+		{"手机口令仅供你本人使用，谨防泄露", false, false},
+	} {
+		s := inspectRules(tc.text)
+		if s.payment != tc.payment || s.otp != tc.otp {
+			t.Errorf("%s => %+v", tc.text, s)
+		}
+		if tc.payment || tc.otp {
+			d := New(nil, nil).Judge(Event{Text: tc.text, Links: []string{"https://help.example.test/check"}})
+			if d.Action != Review || d.CanEscalate || d.Confidence != ReviewLow {
+				t.Errorf("%s => %+v", tc.text, d)
+			}
+		}
+	}
+}

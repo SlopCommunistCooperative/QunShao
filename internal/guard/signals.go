@@ -116,6 +116,7 @@ const (
 type signals struct {
 	risk, ad, pitch, secret, warning bool
 	disguised                        bool
+	payment, otp, quoteRisk          bool
 	target                           string
 	score                            float64
 }
@@ -135,13 +136,15 @@ func inspectRules(text string) signals {
 	plain := visible(text)
 	normalized := aliases.Replace(aliases.Replace(model.Normalize(plain)))
 	s := signals{
-		risk: dangerous.MatchString(normalized), ad: medium.MatchString(normalized),
+		risk: dangerous.MatchString(normalized), ad: promotional(normalized),
 		pitch: persuade.MatchString(normalized), secret: steal.MatchString(normalized) || strings.Contains(plain, "tg://login?token="),
 		warning: caution.MatchString(normalized), target: targetPattern.FindString(plain),
 	}
 	if s.target == "" {
 		s.target = contactPattern.FindString(normalized)
 	}
+	s.payment, s.otp = reviewRequests(normalized)
+	s.checkQuote(plain)
 	return s
 }
 
@@ -155,7 +158,7 @@ func (s signals) strong() bool {
 }
 
 func (s signals) suspicious() bool {
-	return s.risk || s.secret || s.score >= reviewScore || (s.ad || s.pitch) && s.target != ""
+	return s.payment || s.otp || s.quoteRisk || s.risk || s.secret || s.score >= reviewScore || (s.ad || s.pitch) && s.target != ""
 }
 
 // Only corroborating signals from the message itself can justify an automatic hold.
