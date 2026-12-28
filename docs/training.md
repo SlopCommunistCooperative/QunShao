@@ -43,6 +43,22 @@ MODEL_PARITY_DIR="$PWD/data" go test -count=1 -v ./internal/model
 
 最后一项检查会将 Python 导出的归一化结果及分数与 Go 逐条比对。默认语料有 26,809 条，加上 10 条固定样例，应看到 `26819 Python and Go vectors matched`。允许分数绝对误差不超过 1e-12。全量 `data/probes.json` 含本地语料，只留在本机。
 
+## 合成误报诊断
+
+先按上文重建默认语料，再运行以下命令。实验只在本地调用 Go 回放，不连接 Telegram，也不会访问样例链接。无需补充依赖。
+
+```sh
+go build -trimpath -o bin/adbot ./cmd/adbot
+uv run --offline --frozen python training/stress_eval.py
+cmp data/stress/report.md docs/stress.md
+```
+
+脚本在 `data/stress/` 生成 400 条虚构事件、6 套实验权重、极低分对照权重和逐条判定。默认训练脚本不读取这个目录。不要把试验权重设为 `MODEL_PATH`。实验依赖对应版本的判定逻辑和默认语料，有额外训练样本时会停止。
+
+- [评估样例](../training/stress_cases.py)将正常消息和广告按对排列。`events.jsonl` 每行包含 `pair`、`scene`、`label` 和 `event`，先正常后广告。前 384 条为主测试，末尾 16 条是补充观察。每轮判定文件分别为 `<版本>-decisions.json` 和 `<版本>-followup-decisions.json`，各自从第一个样本开始编号。
+- [实验训练样本](../training/stress_fit.py)另用一组主题、标识和模板。实验检查正文和拼接链接后的特征集与训练、开发及手写集无重合。同一测试对可以共享正文，例如只替换隐藏目标、简介或按钮。模板近似仍会高估泛化能力。
+- [诊断程序](../training/stress_eval.py)输出[逐场景结果](stress.md)。新增样本每条按 1 倍计，使用 `--extra` 会按 2 倍计，不能直接复现实验。
+
 ## 补充有授权的原创样本
 
 根据管理员反馈确定误报或漏报类型。自行编写不含用户信息的新例句，为每类广告配上正常讨论、求助和反诈提醒。请遵守 [Telegram 内容许可条款](https://telegram.org/tos/content-licensing)，不要抓取群聊或直接导入纠错消息。
