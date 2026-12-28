@@ -7,6 +7,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -38,6 +39,7 @@ type feature struct {
 type Model struct {
 	bias    float64
 	weights map[gram]feature
+	message bool
 }
 
 func Load(path string) (*Model, error) {
@@ -58,17 +60,20 @@ func Load(path string) (*Model, error) {
 		}
 	}
 	var file struct {
-		Version int                 `json:"version"`
-		Bias    *float64            `json:"bias"`
-		Weights map[string]*float64 `json:"weights"`
+		Version  int                 `json:"version"`
+		Features string              `json:"features"`
+		Bias     *float64            `json:"bias"`
+		Weights  map[string]*float64 `json:"weights"`
 	}
 	if err := json.Unmarshal(raw, &file); err != nil {
 		return nil, err
 	}
-	if file.Version != 1 || file.Bias == nil || math.Abs(*file.Bias) > 100 || len(file.Weights) == 0 {
+	legacy := file.Version == 1 && file.Features == ""
+	message := file.Version == 2 && file.Features == "message"
+	if (!legacy && !message) || file.Bias == nil || math.Abs(*file.Bias) > 100 || len(file.Weights) == 0 {
 		return nil, errors.New("invalid or unsupported model")
 	}
-	m := &Model{*file.Bias, make(map[gram]feature, len(file.Weights))}
+	m := &Model{bias: *file.Bias, weights: make(map[gram]feature, len(file.Weights)), message: message}
 	for token, weight := range file.Weights {
 		if token == "" || utf8.RuneCountInString(token) > 3 || strings.ContainsRune(token, 0) || weight == nil || math.Abs(*weight) > 100 {
 			return nil, errors.New("invalid model weight")
@@ -93,7 +98,24 @@ func Normalize(text string) string {
 	return text
 }
 
+// Match training/features.py. ASCII boundaries keep adjacent Chinese text.
+var machine = regexp.MustCompile(`(?:[hH][tT][tT][pP][sS]?://|[wW][wW][wW]\.)[a-zA-Z0-9_/?#.%+:=&~@-]+|\b[0-9a-fA-F]{16,}\b|[0-9]{12,}` +
+	`|\b[vV]?[0-9]+(?:\.[0-9]+){2,}\b|\b[0-9]{1,2}:[0-9]{2}:[0-9]{2}\b`)
+
+func messageText(text string) string {
+	if len(text) < 12 && !strings.ContainsAny(text, ".:") {
+		return text
+	}
+	if !machine.MatchString(text) {
+		return text
+	}
+	return machine.ReplaceAllString(text, " ")
+}
+
 func (m *Model) Score(text string) float64 {
+	if m.message {
+		text = messageText(text)
+	}
 	chars := []rune(Normalize(text))
 	if len(chars) == 0 {
 		return 0
@@ -103,7 +125,7 @@ func (m *Model) Score(text string) float64 {
 			chars[i] = '0'
 		}
 	}
-	sum := m.bias
+	var evidence float64
 	// The embedded model fits in 16,384 bits. External models can be larger.
 	var local [256]uint64
 	seen := local[:]
@@ -124,8 +146,11 @@ func (m *Model) Score(text string) float64 {
 				continue
 			}
 			seen[slot] |= mask
-			sum += f.weight
+			evidence += f.weight
 		}
 	}
-	return 1 / (1 + math.Exp(-max(-100, sum)))
+	if m.message && len(chars) > 128 {
+		evidence *= math.Sqrt(128 / float64(min(len(chars), 256)))
+	}
+	return 1 / (1 + math.Exp(-max(-100, m.bias+evidence)))
 }

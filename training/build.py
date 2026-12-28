@@ -9,7 +9,8 @@ from zipfile import ZipFile
 
 from community import public_rows
 from community_synthetic import generate as group_examples
-from features import ROOT, features, normalize
+from context_samples import generate as context_examples
+from features import ROOT, features, message_features, normalize
 from sources import fetch
 from synthetic import fragments, generate
 
@@ -61,10 +62,44 @@ def corpus():
         yield "tatoeba", "", "", 0, text
     yield from public_rows(DATA / "community")
     yield from (("group", *row) for row in group_examples())
+    yield from (("context", *row) for row in context_examples())
 
 
 def key(text: str) -> str:
     return digest("\0".join(sorted(features(normalize(text)))))
+
+
+def input_key(text: str) -> str:
+    return digest("\0".join(sorted(message_features(text))))
+
+
+def distinct_inputs(records: list[dict], stats: Counter) -> list[dict]:
+    # Retain the historical test panel, removing matching training inputs.
+    evaluation = {input_key(r["text"]) for r in records if r["split"] == "test"}
+    result = []
+    assigned: dict[str, dict] = {}
+    conflicts: set[str] = set()
+    empty = key("")
+    for row in records:
+        if row["split"] == "test":
+            result.append(row)
+            continue
+        signature = input_key(row["text"])
+        if signature == empty or signature in evaluation or signature in assigned:
+            if row["source"] == "extra":
+                raise ValueError("extra sample has empty or overlapping model input")
+            stats["excluded_inputs"] += 1
+            other = assigned.get(signature)
+            if other and other["label"] != row["label"]:
+                conflicts.add(signature)
+            continue
+        assigned[signature] = row
+        result.append(row)
+    if conflicts:
+        stats["excluded_inputs"] += len(conflicts)
+        stats["input_conflicts"] += len(conflicts)
+        result = [r for r in result if input_key(r["text"]) not in conflicts]
+    return result
 
 
 def prepare(extra: Path | None = None) -> tuple[list[dict], Counter]:
@@ -117,7 +152,7 @@ def prepare(extra: Path | None = None) -> tuple[list[dict], Counter]:
                 "label": label,
                 "text": text,
             }
-    return [row for row in rows.values() if row], stats
+    return distinct_inputs([row for row in rows.values() if row], stats), stats
 
 
 def main():

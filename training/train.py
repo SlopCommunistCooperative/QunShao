@@ -8,12 +8,12 @@ from pathlib import Path
 
 from build import DATA, key
 from community_synthetic import FAMILIES
-from features import features, normalize
+from features import features, message_features, message_text, normalize
 
-SCALES = {"uci": 0.3, "youtube": 0.3, "massive": 0.25, "extra": 2.0}
+SCALES = {"uci": 0.5, "youtube": 0.5, "massive": 0.25, "extra": 2.0, "context": 0.4}
 GROUP_SCALES = {family.name: 1 / len(family.contexts) for family in FAMILIES}
 MIN_SUPPORT = 6
-CHAR_PENALTY = 0.05
+CHAR_PENALTY = 0.04
 
 PROBES = [
     "大家早上好呀！",
@@ -26,6 +26,10 @@ PROBES = [
     "𝖳.𝖬𝖤/example?start=12",
     "123 123 123",
     "一去二三里",
+    "公开发布 https://example.test/release/468?key=abc&v=12 下载说明",
+    "运行状态\nBUILD 1290347212345 done\n9AF76DAB0987123CD45F",
+    "本周例会整理的更新内容，欢迎大家提出问题。" * 12,
+    "https://example.test/abc?tag=work刷单返现，马上加我！",
 ]
 
 
@@ -38,7 +42,7 @@ def train(rows: list[dict]) -> dict:
     samples = []
     support: dict[str, float] = {}
     for row in rows:
-        grams = features(normalize(row["text"]))
+        grams = message_features(row["text"])
         scale = SCALES.get(row["source"], 1.0)
         # Each paired ending occurs once for every introduction in its family.
         repeated = row["source"] == "group"
@@ -68,16 +72,23 @@ def train(rows: list[dict]) -> dict:
         if len(gram) == 1:
             weights[gram] -= CHAR_PENALTY
     return {
-        "version": 1,
+        "version": 2,
+        "features": "message",
         "bias": round(bias, 8),
         "weights": {g: round(w, 7) for g, w in weights.items() if abs(w) >= 0.003},
     }
 
 
 def score(model: dict, text: str) -> float:
-    grams = features(normalize(text))
+    current = model.get("version") == 2
+    clean = normalize(message_text(text) if current else text)
+    grams = features(clean)
     if not grams:
         return 0.0
+    if current and len(clean) > 128:
+        total = sum(model["weights"].get(g, 0.0) for g in grams)
+        logit = model["bias"] + total * math.sqrt(128 / min(len(clean), 256))
+        return 1.0 / (1.0 + math.exp(-max(-100.0, logit)))
     return probability(model["bias"], model["weights"], grams)
 
 
@@ -143,7 +154,7 @@ def evaluate(model: dict, rows: list[dict], digest: str) -> str:
             "## 如何理解",
             "",
             "TP 是命中的广告，FP 是误报，TN 是正确放行，FN 是漏报。分母为零时用横线。",
-            "synthetic 按模板留出，词表与训练集共享，难度偏低。challenge 是 40 条手写中文样本。group 用成对句子训练，另写 60 条中文群聊难例评估。uci 是英文短信，youtube 按视频留出，主要是英文评论。elder 为含汉字的反诈与安全场景。tatoeba 日常例句和 massive 助手请求为弱负例。合计受来源比例影响。",
+            "context 是技术通知、社群和诈骗语境中的成对训练样本，单列的事件评估见[验收报告](validation.md)。synthetic 按模板留出，词表与训练集共享，难度偏低。challenge 是 40 条手写中文样本。group 用成对句子训练，另写 60 条中文群聊难例评估。uci 是英文短信，youtube 按视频留出，主要是英文评论。elder 为含汉字的反诈与安全场景。tatoeba 日常例句和 massive 助手请求为弱负例。合计受来源比例影响。",
             "",
             "开发时查看过这些留出集的错误。首轮模型在 0.5 阈值下命中合成广告 295/399（73.93%），手写广告 7/20（35%）。随后补充了短促销、引导操作和防骗警告的组合训练样本。表中数据用于开发阶段比较，未提供独立线上验证。",
             "五档分数仅供比较，未经线上校准。未使用真实 Telegram 群聊，也未计入群内行为、身份和处罚条件，不能将表中的误报率当作误封率。详见[新旧模型与处置对比](validation.md)及[长文检查](matters.md)。",
