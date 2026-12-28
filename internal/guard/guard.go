@@ -118,8 +118,7 @@ func (e *Engine) Judge(ev Event) Decision {
 }
 
 func (e *Engine) evaluate(ev Event, r *record) Decision {
-	text := strings.Join([]string{ev.Text, strings.Join(ev.Links, " "), ev.OCR, strings.Join(ev.QR, " ")}, "\n")
-	body := e.inspect(strings.TrimSpace(text))
+	body := e.inspectBody(ev)
 	button := inspectButtons(ev.Buttons)
 	buttonAction := inspectButtonAds(ev.Buttons, &body)
 	profile := e.inspect(strings.TrimSpace(ev.Profile + " " + ev.Username + " " + ev.Bio))
@@ -142,6 +141,10 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	}
 	if len(ev.Links) > 0 || len(ev.Buttons) > 0 {
 		add("消息实体或按钮")
+	}
+	if body.disguised {
+		add("链接目标与帖子或提交通知不符")
+		d.Action = Review
 	}
 	if button.reason != "" {
 		add(button.reason)
@@ -172,7 +175,11 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 		}
 		return d
 	}
-	if body.suspicious() || len(ev.QR) > 0 || (ev.Actor < 0 && body.target != "") {
+	if ev.Actor < 0 && body.target != "" {
+		add("频道身份附带联系方式")
+		d.Action = Review
+	}
+	if body.suspicious() || len(ev.QR) > 0 {
 		d.Action = Review
 	}
 	if body.risk || body.ad || body.pitch {

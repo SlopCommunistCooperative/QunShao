@@ -115,11 +115,20 @@ const (
 
 type signals struct {
 	risk, ad, pitch, secret, warning bool
+	disguised                        bool
 	target                           string
 	score                            float64
 }
 
 func (e *Engine) inspect(text string) signals {
+	s := inspectRules(text)
+	if e.score != nil && text != "" {
+		s.score = e.score(text)
+	}
+	return s
+}
+
+func inspectRules(text string) signals {
 	if text == "" {
 		return signals{}
 	}
@@ -132,9 +141,6 @@ func (e *Engine) inspect(text string) signals {
 	}
 	if s.target == "" {
 		s.target = contactPattern.FindString(normalized)
-	}
-	if e.score != nil {
-		s.score = e.score(text)
 	}
 	return s
 }
