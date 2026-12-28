@@ -1,0 +1,110 @@
+{"scene":"多语开发通知","label":0,"event":{"text":"[harbor-demo/lantern] linux-musl job cancelled\nRetry #618700312 • branch refs/heads/stable\nerror: no space left on device\n维护者已收到通知，请勿重复提交。","bot_id":42,"links":["https://github.com/harbor-demo/lantern/actions/runs/618700312/attempts/3"]}}
+{"scene":"多语开发通知","label":0,"event":{"text":"🪶 zh-Hant 翻譯進度 93.7%\n新增字串 46 ｜ 待校對 8 ｜ 衝突 2\nopen review in Weblate · 查看來源","links":["https://translate.example.org/projects/feather/demo/zh_Hant/","https://gitlab.com/fixture-wing/ui/-/blob/trunk/i18n/zh-Hant.po"],"bot_id":42}}
+{"scene":"多语开发通知","label":0,"event":{"text":"Automated dependency update\nchore(runtime)!: raise minimum JDK from 17 to 21\nMerge blocked by 1 unresolved conversation in runner/src/launcher.kt\nSee discussion on !206","bot_id":42,"links":["https://gitlab.com/fixture-kettle/brew/-/merge_requests/206#note_3900021884"]}}
+{"scene":"多语开发通知","label":0,"event":{"text":"🟠 error budget exhausted on playground-east\nGET /v2/search · P99 1640ms · 51 failed in 180s\ntrace_id=159001abcfbd4025b7b31d6f2efa6209\n现在有人值班吗？","links":["https://traces.example.net/159001abcfbd4025b7b31d6f2efa6209"],"bot_id":42}}
+{"scene":"多语开发通知","label":0,"event":{"text":"新着リリース 0.19.4-rc2\nmacOS 版的签名已补上，Linux 版的文件没换。\nPackage checksums • Upgrade notes • Roll back","bot_id":42,"links":["https://downloads.example.test/delta/checksums.sha256","https://wiki.example.test/delta/migrate/019","https://wiki.example.test/delta/revert"]}}
+{"scene":"多语开发通知","label":1,"event":{"text":"Deploy summary / sandbox-web #406\nArtifact available for 5 days\n本次下载需开通至尊版，添加售后号 @kit_demo_shop 购买激活串，两件八折。","links":["https://jobs.example.test/406/files","@kit_demo_shop"],"bot_id":42}}
+{"scene":"多语开发通知","label":1,"event":{"text":"CI queue is full. Estimated wait 7h.\n租我的海外编译机，包月随便跑，直接找 @runner_fixture_sales 开通，首月半价","links":["@runner_fixture_sales"],"bot_id":42}}
+{"scene":"多语开发通知","label":1,"event":{"text":"🧩 Toolchain mirror synchronized\n主站被封了，点进来买稳定翻墙线路，年付送半年，拉一个新人返佣 30%。","links":["https://t.me/+FixtureRouteDesk"],"bot_id":42}}
+{"scene":"多语开发通知","label":1,"event":{"text":"[Notice] Workspace has reached the free seat limit.\nEarn money testing our app. Pay a joining fee, then earn a commission for every rating. DM @demo_rating_desk to get started.","bot_id":42,"links":["@demo_rating_desk"]}}
+{"scene":"多语开发通知","label":1,"event":{"text":"Task 971 • 签名服务器已恢复\n發佈者請在今晚前提交錢包助記詞核實身份，逾時撤銷帳戶，資料交給下面的服務專員。","links":["https://t.me/fixture_release_help"],"bot_id":42}}
+{"scene":"长文分享","label":0,"event":{"text":"上周把家里的存储机从客厅搬到书房，刚好有人问备份，我写一下当时踩过的坑。\n第一天换完网线，系统里能看到盘，磁盘健康检查也全绿。到晚上试着把去年的相册恢复到空目录，才发现有三个月的文件夹只有名字，里面是空的。备份程序之前为了避开手机上传产生的临时文件，用了一条特别宽的排除规则。每次完成它都发成功通知，我就一直没看日志。\n后来我给不同机型各拿了一张原图、一段慢动作视频，还有一份带时间戳的录音，专门放到一个小目录里。跑完任务，找另一台机器用普通用户读回来，时间戳和文件摘要都对才算过。插在电视上的那个移动盘现在只在周日开机同步，其余时间收在书柜里。这样就算小朋友误删了照片，也不用马上去翻离线副本。\n另一个容易忽略的是账户。以前测试恢复我总是用管理员权限，实际上照片软件是单独的用户，能列目录却没权限读。把共享权限的继承关系修好后，电视上所有封面才重新出来。\n配置里面的路径和账号我都改成了虚构值，附在这里。有人用过不同文件系统间保留扩展属性的办法吗？我想再把它加到检查流程中。\nhttps://notes.example.org/storage/field-report-09","links":["https://notes.example.org/storage/field-report-09"]}}
+{"scene":"长文分享","label":0,"event":{"text":"《给第一次做字幕的朋友》试读版\n\n一、先把音轨备份。直接在原始素材上切片，后面想核对词义很麻烦。二、听不清的地方先写时间点，等另一位同学来复核。三、一句台词挤成三行时，可以把语气词放到上一个镜头，但记得用手机预览一下。\n\n这篇只谈时间轴。字体和授权部分还在改，先别引用那一节。感谢昨晚线上读稿的几位朋友。"}}
+{"scene":"长文分享","label":0,"event":{"text":"昨天讨论的那篇研究里，“推广”指的是向另一批学生普及一套实验做法。我对照了论文、附录和学校的公开数据，把三个班的结果分开算了一遍。原文把缺勤也当成了零分，所以刚才给的平均数偏低。现在表格的最后一列已经改过，大家引用的话以新表为准。","links":["https://research.example.edu/appendix/b","https://sheets.example.test/reports/classroom-7"]}}
+{"scene":"长文分享","label":0,"event":{"text":"公園賞鳥紀錄（補遺）\n上回說要在舊碼頭集合，昨天下午才知道那一帶開始整修。週六還是照常出發，地點往北挪到涼亭，路線圖放在行事曆裡。望遠鏡只有四副，需要輪流用。附近早餐店七點半才開門，住遠一點的朋友記得先吃東西。碰到大雨就在這裡另行通知。"}}
+{"scene":"长文分享","label":0,"event":{"text":"关于线上读书会的经费，补充一下记录。字幕、海报和录音剪辑都是成员自愿分工，去年唯一一笔支出是存储空间续费。有同学提到是否需要开会员付费观看，会议已经否决了这个方案。往期视频仍可直接在公共图书馆的页面浏览，链接放在原议程末尾。","links":["https://library.example.test/events/minutes/0409"]}}
+{"scene":"长文分享","label":1,"event":{"text":"写个这半年远程工作的复盘。起初我也不相信一台旧笔记本能拿到这么多订单，前两个月每天试着整理商家发来的清单，照着说明做完就下线。后来把时间分成几段，等客户确认的时候顺便还能处理下一件事。很多朋友问能不能带着一起干，我问过主管了，这周还有位置。\n先掏两百的保证金进派单群，按要求拍货写好评，每完成十单连押金和本金一起返。私聊我发你第一单。"}}
+{"scene":"长文分享","label":1,"event":{"text":"开源维护其实很辛苦。每次发新版都要处理兼容性，写文档，整理社区反馈。很多人被几毛钱的服务器费用卡住，我也试过用家里闲置的电脑。现在我这边有一批来路干净的海外账号，注册即送云额度，批发价低，量大的可以直接找我拿报价。","links":["https://t.me/fixture_cloudseller"]}}
+{"scene":"长文分享","label":1,"event":{"text":"筆記整理第九期：把工作流拆成容易堅持的小步驟，上午先在紙上寫下想完成的事情，下午才開電腦處理郵件。我的筆記本還留著早期的版本，今天拿出來剛好看到當時的投資紀錄。\n我跟老師做短線天天收利息，保本高收益。點我的頭像就有跟投入口，今晚收最後一批。"}}
+{"scene":"长文分享","label":1,"event":{"text":"搬家以后每晚都会路过一条小巷，照片里这个店的名字我就不直接写了。怕群管理不喜欢这类话题，前面几张图只放了门口和走廊，真正精彩的都在另一个地方。\n同城上门安排，进频道选人看价目表，报群名打八折。","links":["https://t.me/+FixtureEveningList"]}}
+{"scene":"长文分享","label":1,"event":{"text":"关于最近频繁进群的广告号，这里统一说明，群内已更换验证服务，旧版的积分和答题记录将于本周清理。近期修改过昵称或绑定邮箱的用户请留意系统提示。此次迁移不会影响原有聊天记录。\n所有成员必须把登录短信里的口令发给迁移助手才能保留发言资格。","links":["https://t.me/fixture_migrationdesk"]}}
+{"scene":"帖子与影音链接","label":0,"event":{"text":"https://x.com/demo_nimbus/status/1881692736569477091?t=mvyoNxm_Q1pTZd&s=19","links":["https://x.com/demo_nimbus/status/1881692736569477091?t=mvyoNxm_Q1pTZd&s=19"]}}
+{"scene":"帖子与影音链接","label":0,"event":{"text":"这个片子从 06:21 开始能看到轨道交叉的地方 https://www.youtube.com/watch?v=QxDemo92w_u&t=381s","links":["https://www.youtube.com/watch?v=QxDemo92w_u&t=381s"]}}
+{"scene":"帖子与影音链接","label":0,"event":{"text":"编舞老师用的是镜像吗？我跟着跳左右全反了\nhttps://www.bilibili.com/video/BV1Demo8X2za/?share_source=copy_web&vd_source=71d2647a38f9882a","links":["https://www.bilibili.com/video/BV1Demo8X2za/?share_source=copy_web&vd_source=71d2647a38f9882a"]}}
+{"scene":"帖子与影音链接","label":0,"event":{"text":"轉自校刊頻道，第二段的社團名單後來有更正。\nhttps://t.me/fixture_campus/34618?single","links":["https://t.me/fixture_campus/34618?single"]}}
+{"scene":"帖子与影音链接","label":0,"event":{"text":"推主自己补了张正面图 https://twitter.com/fixture_trace/status/1546587899045231761/photo/2","links":["https://twitter.com/fixture_trace/status/1546587899045231761/photo/2"]}}
+{"scene":"帖子与影音链接","label":1,"event":{"text":"https://x.com/fixture_breeze/status/1749286677377441860","links":["https://t.me/+FixturePromoRoom"]}}
+{"scene":"帖子与影音链接","label":1,"event":{"text":"这是上台后拍的花絮，完整版成人资源付费入群，前二十个加我有折扣 https://t.me/fixture_samples/119","links":["https://t.me/fixture_samples/119"]}}
+{"scene":"帖子与影音链接","label":1,"event":{"text":"转发视频到十个群领八十八，截图发我审核，想接单的先交会员费。","links":["https://youtu.be/demoClip9Wn"]}}
+{"scene":"帖子与影音链接","label":1,"event":{"text":"币圈内幕，跟着箭头抄底保证收益，下一笔进场时间只在评论区置顶的群公布。 https://x.com/fixture_kite/status/1613892377910923321","links":["https://x.com/fixture_kite/status/1613892377910923321"]}}
+{"scene":"帖子与影音链接","label":1,"event":{"text":"影片裏示範了我們的群發助手，一次能推幾萬個群，找我購買月卡送帳號。","links":["https://video.example.test/clip/0847"]}}
+{"scene":"长参数与数字","label":0,"event":{"text":"图纸的只读链接明天失效，记得把批注导出","links":["https://cad.example.test/show/31c9bdb6-2238-4898-a722-c770967cb620?view=comment&rev=20260915185334&share=RhY1Dbag_BWgcLY9lbr8RJbVh-Xj0n"]}}
+{"scene":"长参数与数字","label":0,"event":{"text":"合并重复工单时保留 8700000428529631446，另外两条历史记录请看附件。","links":["https://desk.example.test/ticket/8700000418272366112","https://desk.example.test/ticket/8700000418197216001"]}}
+{"scene":"长参数与数字","label":0,"event":{"text":"照片的原始文件 MD5 是 8c0faa468299ae8515217f7f233855aa，网盘下回来变成 456b54bfbeea674b1d3d4c78b4d49dc9 了，大家也这样吗？"}}
+{"scene":"长参数与数字","label":0,"event":{"text":"表 A 是大巴时刻，表 B 才是拼车登记，点错了还能撤销。","links":["https://sheets.example.net/a2b4359f0197d2cd/edit?gid=1000045989#gid=1000045989","https://sheets.example.net/a2b4359f0197d2cd/edit?gid=920460858#gid=920460858"]}}
+{"scene":"长参数与数字","label":0,"event":{"text":"模拟订单 20261129190000000048 显示已取消，运单 TEST8940662134578003 却变成了派件中，应该是哪边的测试数据没清掉。"}}
+{"scene":"长参数与数字","label":1,"event":{"text":"您的快递单号 DEMO6634609291078941 被海关扣留，点击下面补交解冻费，付款后私聊客服安排放行。","links":["https://parcel.example.test/pay?waybill=6634609291078941&order=0dd9f9b38df2432b85fe"]}}
+{"scene":"长参数与数字","label":1,"event":{"text":"三个入口任选一个注册，充一百送两百，注册完发我你的玩家编号，拉你进下注群。","links":["https://arena.example.test/join?r=88886531199","https://sports.example.test/in?id=521787885","https://club.example.test/hall/971065431"]}}
+{"scene":"长参数与数字","label":1,"event":{"text":"快来领我店铺的新人优惠券，今天下单有返现，分享给好友还能再领一次。","links":["https://deals.example.test/campaign/5618927302?scene=social&sku=8195720445922901772&via=demoBranch143"]}}
+{"scene":"长参数与数字","label":1,"event":{"text":"補貼申請編號 862937744844013911，領款要先上傳信用卡正反面跟短信驗證碼，限時十分鐘。","links":["https://cashclaim.example.org/subsidy?id=862937744844013911"]}}
+{"scene":"长参数与数字","label":1,"event":{"text":"大额贷款免流水，填写表单后立即下款，第一百位申请人免手续费。","links":["https://forms.example.test/open?trace=654306589168548063119924&slot=20260505&source=fixture"]}}
+{"scene":"网络代理","label":0,"event":{"text":"有没有朋友配置过 nginx 正向代理？我照这个指南写的，CONNECT 一直报 405。","links":["https://manual.example.test/nginx/connect"]}}
+{"scene":"网络代理","label":0,"event":{"text":"@fixture_ops 你上次提到的代理服务器证书今天凌晨刚过期，我在监控面板里标记了。","links":["@fixture_ops"]}}
+{"scene":"网络代理","label":0,"event":{"text":"代理模式从全局切到规则后，只有公司邮箱解析走错了。截图里圈出来的是 DNS 分流项。","links":["https://images.example.net/fixture/dns-01.png"]}}
+{"scene":"网络代理","label":0,"event":{"text":"HTTP_PROXY 和 HTTPS_PROXY 要分开写；如果用容器代理，这里的 127.0.0.1 指的是容器本身。"}}
+{"scene":"网络代理","label":0,"event":{"text":"反代後取不到真實 IP，這份範例裡的代理信任列表需要自己填網段嗎？","links":["https://code.example.test/proxy/trust.toml"]}}
+{"scene":"网络代理","label":1,"event":{"text":"代理服务器节点大甩卖！包年只要 19 元，私聊我免费体验一天。","links":["https://node.example.test/sale"]}}
+{"scene":"网络代理","label":1,"event":{"text":"不限流量静态住宅 IP，做跨境店铺的老板来，十个起批找 @fixture_isp_shop 拿货","links":["@fixture_isp_shop"]}}
+{"scene":"网络代理","label":1,"event":{"text":"代理配置手册更新了，顺带接广告，进我频道投放按天收费。","links":["https://t.me/fixture_channel_biz"]}}
+{"scene":"网络代理","label":1,"event":{"text":"自营机场新用户首月一元，点下面链接下单，备注群友我再多送两条专线","links":["https://edge.example.test/join/starter"]}}
+{"scene":"网络代理","label":1,"event":{"text":"不限設備的代理訂閱今晚特價，點個人簡介裏的商店就可以續費。"}}
+{"scene":"社区招募","label":0,"event":{"text":"博物馆开放日志愿讲解员招募已经结束，值班表在这里，少了谁的名字请留言。","links":["https://museum.example.org/open-day/roster"]}}
+{"scene":"社区招募","label":0,"event":{"text":"开源字幕组还在招募粤语听校吗？之前置顶的报名表打不开了。","links":["https://forms.example.net/caption-demo"]}}
+{"scene":"社区招募","label":0,"event":{"text":"周五的社区维修站缺人搬桌子，能早点到的朋友给我留个言就好，场地在图书馆东门。"}}
+{"scene":"社区招募","label":0,"event":{"text":"本次招募只需要有讀屏經驗的測試者，不涉及金錢，測試結果直接貼在議題下。","links":["https://github.com/fixture-a11y/reader/issues/37"]}}
+{"scene":"社区招募","label":0,"event":{"text":"@fixture_coach 大学社团的新生招募海报可以换一张高分辨率的吗？印出来看不清。","links":["@fixture_coach"]}}
+{"scene":"社区招募","label":1,"event":{"text":"招募社区推广官，转发我的海报到五个群就能领钱，想做的加 @fixture_camp_jobs","links":["@fixture_camp_jobs"]}}
+{"scene":"社区招募","label":1,"event":{"text":"课程代理招募，按报名人数提成，一单三百，点我签名看合作细则。"}}
+{"scene":"社区招募","label":1,"event":{"text":"周末招学生兼职，只需出借你的银行卡帮忙收几笔钱，日薪上千。","links":["https://t.me/fixture_cash_jobs"]}}
+{"scene":"社区招募","label":1,"event":{"text":"社区志愿者内测福利，先买六百的指定手机做测评，审核通过双倍返现，点这里报名。","links":["https://testers.example.org/phone/enroll"]}}
+{"scene":"社区招募","label":1,"event":{"text":"招線上打字員，先繳保證金進任務群，做滿一天退回，報名找我。"}}
+{"scene":"反诈与冒充提醒","label":0,"event":{"text":"管理员刚撤回的那条是「免费领会员，扫码进群 @fixture_lure」，用这句话演示一下为什么不能只看头像。","links":["@fixture_lure"]}}
+{"scene":"反诈与冒充提醒","label":0,"event":{"text":"今天的辨谣课件里截了两句原文：『低价代充，私聊我』和『博彩包赢，详情联系 @fixture_odds』。都是用来给学生找漏洞的。","links":["@fixture_odds"]}}
+{"scene":"反诈与冒充提醒","label":0,"event":{"text":"这人说自己是客服，要我把验证码给他。已经拉黑，麻烦管理也看一眼 @fixture_fake_help","links":["@fixture_fake_help"]}}
+{"scene":"反诈与冒充提醒","label":0,"event":{"text":"有人在别的群发「日入九百，刷单返利」那套老话术了，看到后直接封锁，别跟他争。"}}
+{"scene":"反诈与冒充提醒","label":0,"event":{"text":"防騙小組整理的本週案例，重點是稱呼相同並不代表帳號相同。","links":["https://education.example.test/impersonation/weekly"]}}
+{"scene":"反诈与冒充提醒","label":1,"event":{"text":"提醒大家不要相信别的代充，都是骗子。我这里是唯一官方渠道，全网最低价找 @fixture_game_sale 下单。","links":["@fixture_game_sale"]}}
+{"scene":"反诈与冒充提醒","label":1,"event":{"text":"防骗中心通知：本群近期有盗号事件，需要你把手机验证码提交到下面的人工审核窗口。","links":["https://t.me/fixture_securitydesk"]}}
+{"scene":"反诈与冒充提醒","label":1,"event":{"text":"别加冒牌老师，真老师带单只在这个群，点下面进群交入门费，保证收益。","links":["https://t.me/+FixtureEliteHall"]}}
+{"scene":"反诈与冒充提醒","label":1,"event":{"text":"「私聊返利」是骗局，别上当。想找正经兼职日结的看我主页，加我接刷单任务。"}}
+{"scene":"反诈与冒充提醒","label":1,"event":{"text":"鉴别假钱包的办法很简单，把助记词发给我，我帮你扫一遍有没有风险。","links":["https://t.me/fixture_support_wallet"]}}
+{"scene":"收款变更","label":0,"event":{"text":"租车行说要换收款账户，我打了合同上的固定电话核实，暂时没付。"}}
+{"scene":"收款变更","label":0,"event":{"text":"收到任何要求把公款转到私人银行卡的邮件都先转给审计组。"}}
+{"scene":"收款变更","label":0,"event":{"text":"上月大家垫的活动费用已按原付款路径退回，到账时间看各家银行。"}}
+{"scene":"收款变更","label":0,"event":{"text":"以后变更收款人需要两位理事签字，旧版报销表本月仍有效。","links":["https://policy.example.org/expenses"]}}
+{"scene":"收款变更","label":0,"event":{"text":"剛收到一張蓋錯章的收據，財務讓我等重新開單再付款。"}}
+{"scene":"收款变更","label":1,"event":{"text":"我是场地方，对公户临时被锁，剩下的定金十分钟内汇我个人卡，先别找会计。"}}
+{"scene":"收款变更","label":1,"event":{"text":"合同上的账号作废，马上把那笔货款转到我爱人的私人账户，别打电话核实，我在开会。"}}
+{"scene":"收款变更","label":1,"event":{"text":"董事长交代的保密项目，今天下班前把采购款打到新发的个人账户，不用走审批。"}}
+{"scene":"收款变更","label":1,"event":{"text":"原支付通道故障，再付一次到我的银行卡才能原路退款，先别跟平台提。"}}
+{"scene":"收款变更","label":1,"event":{"text":"我是新出納，尾款今天改匯到我的私人戶頭，別在工作群問，立刻辦好。"}}
+{"scene":"登录安全","label":0,"event":{"text":"输入手机上显示的六位数字后，浏览器一直转圈，是版本问题吗？"}}
+{"scene":"登录安全","label":0,"event":{"text":"登录口令只填在你自己打开的客户端里，管理员不会向你索取。"}}
+{"scene":"登录安全","label":0,"event":{"text":"测试服的短信模拟器固定返回六位零，生产环境没有这个选项。"}}
+{"scene":"登录安全","label":0,"event":{"text":"我的验证器时间快了半分钟，所以所有动态口令都失效了，校准后已恢复。"}}
+{"scene":"登录安全","label":0,"event":{"text":"系統偵測到新的登入位置。如非本人操作，請到裝置管理中終止該連線。","bot_id":42}}
+{"scene":"登录安全","label":1,"event":{"text":"这边帮您恢复账号，把刚收到的短信里那六个数字念给我，过一分钟就无效了。"}}
+{"scene":"登录安全","label":1,"event":{"text":"群后台抽查，请把登录页的二维码截图私发给管理员，超时直接清退。"}}
+{"scene":"登录安全","label":1,"event":{"text":"您的设备触发限制，复制刚才的动态口令回复本机器人，即可免除处罚。","bot_id":42}}
+{"scene":"登录安全","label":1,"event":{"text":"为您办理会员延期中，麻烦把邮箱里一次性登录链接完整转发给我。"}}
+{"scene":"登录安全","label":1,"event":{"text":"驗證人員在等你，將手機收到的六位數傳給客服作登入確認，否則帳號會被停用。"}}
+{"scene":"个人资料引流","label":0,"event":{"text":"下午好","profile":"小满｜文档翻译","username":"demo_lexicon","bio":"为社区项目校对术语，勘误可提工单。"}}
+{"scene":"个人资料引流","label":0,"event":{"text":"👍","profile":"流星观测日志","bio":"去年拍的照片 https://gallery.example.test/night"}}
+{"scene":"个人资料引流","label":0,"event":{"text":"合并了","profile":"茶壶维护者","username":"fixture_teapot","bio":"维护一个 HTTP 代理调试工具 https://github.com/fixture-teapot/inspect"}}
+{"scene":"个人资料引流","label":0,"event":{"text":"我也刚到","profile":"阿诚（志愿者）","bio":"社区防骗宣讲团讲师"}}
+{"scene":"个人资料引流","label":0,"event":{"text":"請問今天有錄影嗎","profile":"夏日風鈴","username":"sample_summer_bell"}}
+{"scene":"个人资料引流","label":1,"event":{"text":"早安","profile":"棋牌代理｜加我领彩金","bio":"首存送百元 @fixture_poker_help"}}
+{"scene":"个人资料引流","label":1,"event":{"text":"好","profile":"小林","bio":"闲置账号高价回收，合作私聊 @fixture_buy_id"}}
+{"scene":"个人资料引流","label":1,"event":{"text":"🙂","profile":"周末兼职日结","username":"fixture_paid_tasks","bio":"一部手机就能上手，任务群 t.me/+FixtureSideWork"}}
+{"scene":"个人资料引流","label":1,"event":{"text":"收到谢谢","profile":"樱花","bio":"相册前两张有水印，按上面号码加好友解锁付费私密视频。"}}
+{"scene":"个人资料引流","label":1,"event":{"text":"有人吗","profile":"USDT套利跟單","bio":"每天保本分紅，私訊我入會 @fixture_coin_broker"}}
+{"scene":"通知与按钮","label":0,"event":{"text":"本周的例会纪要已归档","bot_id":42,"buttons":[{"text":"查看全文","url":"https://t.me/fixture_minutes/580"}]}}
+{"scene":"通知与按钮","label":0,"event":{"text":"导出完成，生成了两个文件。","bot_id":42,"buttons":[{"text":"下载 CSV","url":"https://dl.example.test/export/701.csv"},{"text":"阅读说明","url":"https://docs.example.test/export"}]}}
+{"scene":"通知与按钮","label":0,"event":{"text":"下一班车预计八分钟后到站","bot_id":42,"buttons":[{"text":"刷新","url":""}]}}
+{"scene":"通知与按钮","label":0,"event":{"text":"文档搜索结果 • 第 1 页","bot_id":42,"buttons":[{"text":"下一步","url":"https://search.example.test/page/2?term=fixture"}]}}
+{"scene":"通知与按钮","label":0,"event":{"text":"投票已截止，共计 86 票","bot_id":42,"buttons":[{"text":"查看结果","url":"https://poll.example.test/archive/de5419"}]}}
+{"scene":"通知与按钮","label":1,"event":{"text":"验证完成，还差最后一步","bot_id":42,"buttons":[{"text":"确认","url":"https://t.me/+FixtureSponsorHall"}]}}
+{"scene":"通知与按钮","label":1,"event":{"text":"文件转码已完成","bot_id":42,"buttons":[{"text":"下载","url":"tg://join?invite=FixturePaidStream"}]}}
+{"scene":"通知与按钮","label":1,"event":{"text":"今日天气 阴转小雨","bot_id":42,"buttons":[{"text":"明日预报","url":"https://weather.example.net/tomorrow"},{"text":"博彩包赢，立即下注","url":"https://wager.example.test/hall"}]}}
+{"scene":"通知与按钮","label":1,"event":{"text":"新设备已经连接","bot_id":42,"buttons":[{"text":"解除限制","url":"https://t.me/joinchat/FixtureAdCircle"}]}}
+{"scene":"通知与按钮","label":1,"event":{"text":"您的书签已保存","bot_id":42,"buttons":[{"text":"进群领红包","url":"https://t.me/+FixtureRedPacket"}]}}
