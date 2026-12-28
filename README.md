@@ -121,6 +121,29 @@ REVIEW_MUTE_DAYS=30
 
 按钮与命令共用本地纠错，仅匹配本群、同一发送者、相同内容与资料等证据。复核期间，对原消息用 `/adham` 等同点放行，`/adspam` 只标记广告并关闭卡片，保留原消息。命令不会补删、恢复消息或解除其他处罚。未挂起的消息可凭日志编号操作，记录过期或重启后无法按原编号纠错。长期改进请按 [uv 训练指南](docs/training.md) 补充独立且有权使用的样本，复测后替换模型。
 
+## 使用 Docker 部署
+
+在仓库根目录构建镜像并离线回放。预期输出 8 行 JSON，无需令牌。
+
+```sh
+docker build -t qunshao:local .
+docker run --rm -i --network none qunshao:local -replay - < examples/replay.jsonl
+```
+
+按[接入群组](#接入群组)创建机器人。首次配置时复制 `.env.example` 为 `.env`，限制文件权限为 `0600`，填入 `BOT_TOKEN`。停止同一令牌的其他轮询实例后，可用 `docker run --rm --env-file .env qunshao:local -groups` 获取群号。将群号写入 `CHAT_IDS`，先保持 `MODE=observe`。
+
+```sh
+docker run -d --name qunshao --restart unless-stopped \
+  --env-file .env \
+  --mount type=volume,src=qunshao-state,dst=/var/lib/adbot/var \
+  qunshao:local
+docker logs -f qunshao
+```
+
+机器人通过长轮询连接 Telegram，无需映射端口。容器以 UID/GID `10001:10001` 运行。保留 `LABELS_PATH=var/labels.json` 时，纠错和复核挂起记录都保存在 `qunshao-state` 卷中。修改 `.env` 或更新镜像后，执行 `docker stop qunshao && docker rm qunshao`，再用原卷重新创建容器。
+
+镜像已包含简体中文和英文 OCR 语言包，默认关闭 OCR。按[模型与内容许可](#模型与内容许可)配置 `ML_CHAT_IDS` 后，可设置 `OCR_LANG=chi_sim` 或 `chi_sim+eng`。
+
 ## 在 Linux 上常驻
 
 先停止前台实例。以下命令适用于使用 systemd 的 Linux。服务以动态用户运行，默认状态文件位于 `/var/lib/adbot/var/labels.json`。外部模型放在服务可读、非家目录的绝对路径。

@@ -1,0 +1,11 @@
+**
+!go.mod
+!go.sum
+!cmd/**/*.go
+!internal/**/*.go
+**/*_test.go
+!internal/model/folds.json
+!internal/model/model.json
+!LICENSE
+!training/NOTICE.md
+!training/tatoeba.tsv

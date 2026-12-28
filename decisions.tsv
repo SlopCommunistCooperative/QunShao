@@ -33,3 +33,5 @@ ts	phase	decision	why	evidence	result
 2026-12-28T01:49:01Z	perf-rules	固定词组使用子串查找，复杂表达式保留正则	原版混合判定的正则匹配占 CPU 样本的 73.1%	internal/guard/signals.go	四组规则的 198 个固定词和 23 条复杂表达式与原版逐项核对一致
 2026-12-28T01:49:01Z	perf-score	用评分调用内的位图按特征编号去重	避免逐条创建和扩容特征哈希表，保持累加顺序	internal/model/dedup_test.go	每次评分堆分配中位数从 994 B 降至 230 B，覆盖位图边界和大型外部模型
 2026-12-28T01:49:01Z	perf-check	保持模型权重、阈值及处置策略不变，交替复测 7 轮	同时验证处理时间和判定结果	docs/performance.md	8,000 条回放耗时中位数降低 45.4%，18,583 条输出一致，隔离回环网络下完整验证脚本与竞态检测通过
+2026-12-28T02:01:58Z	docker-build	分阶段编译 Go 程序，运行镜像保留证书、中英文 OCR、项目和依赖许可及语料署名	减少构建输入，排除令牌、状态文件及本地训练环境	Dockerfile, .dockerignore	Linux amd64 镜像构建和 Docker 检查通过，离线回放 8 条与本机完全一致，中文海报识别通过
+2026-12-28T02:01:58Z	docker-state	以 10001:10001 运行，用命名卷保存 /var/lib/adbot/var	保留默认纠错和挂起记录路径，重建容器后沿用数据	README.md	用临时卷验证非特权写入、原子改名及更换容器后读取，未接入 Telegram
