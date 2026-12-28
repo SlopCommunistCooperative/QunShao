@@ -51,6 +51,33 @@ func inspectButtons(buttons []Button) buttonSignals {
 	return best
 }
 
+// Never feed invite codes or referral payloads to the text classifier.
+func inspectButtonAds(buttons []Button, body *signals) Action {
+	action := Allow
+	var rules Engine
+	for _, b := range buttons {
+		raw := visible(b.URL)
+		link := targetPattern.FindString(raw)
+		if body.target == "" {
+			body.target = link
+		}
+		label := rules.inspect(b.Text)
+		if label.warning {
+			continue
+		}
+		if link != "" {
+			label.target = link
+		}
+		if label.strong() && label.target != "" || strings.HasPrefix(raw, "tg://login?token=") {
+			return Delete
+		}
+		if label.risk || label.secret || label.suspicious() && !buttonTask.MatchString(model.Normalize(visible(b.Text))) {
+			action = Review
+		}
+	}
+	return action
+}
+
 func buttonTarget(raw string) string {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

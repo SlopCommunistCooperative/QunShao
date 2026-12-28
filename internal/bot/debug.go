@@ -14,7 +14,7 @@ import (
 func (b *Bot) debugDecision(ctx context.Context, m *telegram.Message, ev guard.Event, d guard.Decision) error {
 	// Log only known decision labels and input metadata, never the event itself.
 	slog.Info("debug decision", "chat", ev.ChatID, "message", ev.ID, "action", d.Action,
-		"bot_id", ev.BotID, "direct_bot", ev.SentByBot(),
+		"bot_id", ev.BotID, "direct_bot", ev.SentByBot(), "buttons", len(ev.Buttons),
 		"model_enabled", b.cfg.Chats[ev.ChatID], "score", d.Score, "reasons", d.Reasons,
 		"review_confidence", d.Confidence, "can_escalate", d.CanEscalate,
 		"edited", ev.Edited, "links", len(ev.Links), "forwarded", ev.Forward != "",

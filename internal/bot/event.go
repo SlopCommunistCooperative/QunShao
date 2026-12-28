@@ -62,7 +62,7 @@ func imageID(m *telegram.Message) string {
 func (b *Bot) event(ctx context.Context, m *telegram.Message, at int64, edited bool) guard.Event {
 	ev := guard.Event{
 		ChatID: m.Chat.ID, ID: m.MessageID, Time: at, Edited: edited,
-		Text: strings.TrimSpace(m.Text + " " + m.Caption), Links: m.Links(),
+		Text: strings.TrimSpace(m.Text + " " + m.Caption), Links: m.EntityLinks(),
 	}
 	if c := m.SenderChat; c != nil {
 		ev.Actor, ev.Profile, ev.Username = c.ID, c.Title, c.Username
@@ -93,19 +93,19 @@ func (b *Bot) event(ctx context.Context, m *telegram.Message, at int64, edited b
 			ev.Forward = f.SenderUserName
 		}
 	}
+	trustKeyboard := false
 	if ev.BotID == 0 && m.ViaBot != nil && m.ViaBot.IsBot && m.ViaBot.ID > 0 {
 		ev.BotID = m.ViaBot.ID
-		ev.Forward += " " + m.ViaBot.Username
+		trustKeyboard = m.SenderChat == nil && b.cfg.BotAllowlist[ev.BotID]
+		if !trustKeyboard {
+			ev.Forward += " " + m.ViaBot.Username
+		}
 	}
-	if m.ReplyMarkup != nil {
-		var texts []string
+	if m.ReplyMarkup != nil && !trustKeyboard {
 		for _, row := range m.ReplyMarkup.InlineKeyboard {
 			for _, button := range row {
-				texts = append(texts, button.Text)
+				ev.Buttons = append(ev.Buttons, guard.Button{Text: button.Text, URL: button.TargetURL()})
 			}
-		}
-		if len(texts) > 0 {
-			ev.Text += "\n" + strings.Join(texts, " ")
 		}
 	}
 	if id := imageID(m); id != "" && b.cfg.ScanImages {

@@ -26,7 +26,7 @@ func (e Entity) Value(text string) string {
 	return ""
 }
 
-func (m Message) Links() []string {
+func (m Message) EntityLinks() []string {
 	var links []string
 	add := func(value string) {
 		if value != "" {
@@ -43,15 +43,30 @@ func (m Message) Links() []string {
 	}
 	collect(m.Text, m.Entities)
 	collect(m.Caption, m.CaptionEntities)
+	return links
+}
+
+// Telegram supplies one action per inline button.
+func (b Button) TargetURL() string {
+	switch {
+	case b.URL != "":
+		return b.URL
+	case b.LoginURL != nil:
+		return b.LoginURL.URL
+	case b.WebApp != nil:
+		return b.WebApp.URL
+	default:
+		return ""
+	}
+}
+
+func (m Message) Links() []string {
+	links := m.EntityLinks()
 	if m.ReplyMarkup != nil {
 		for _, row := range m.ReplyMarkup.InlineKeyboard {
 			for _, b := range row {
-				add(b.URL)
-				if b.LoginURL != nil {
-					add(b.LoginURL.URL)
-				}
-				if b.WebApp != nil {
-					add(b.WebApp.URL)
+				if target := b.TargetURL(); target != "" {
+					links = append(links, target)
 				}
 			}
 		}

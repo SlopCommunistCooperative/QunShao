@@ -36,6 +36,7 @@ type Event struct {
 	Edited   bool     `json:"edited,omitempty"`
 	Text     string   `json:"text,omitempty"`
 	Links    []string `json:"links,omitempty"`
+	Buttons  []Button `json:"buttons,omitempty"`
 	Profile  string   `json:"profile,omitempty"`
 	Username string   `json:"username,omitempty"`
 	Bio      string   `json:"bio,omitempty"`
@@ -81,6 +82,9 @@ func Signature(ev Event) string {
 	if ev.BotID > 0 {
 		fields = append(fields, ev.BotID)
 	}
+	if len(ev.Buttons) > 0 {
+		fields = append(fields, ev.Buttons)
+	}
 	data, _ := json.Marshal(fields)
 	hash := sha256.Sum256(data)
 	return hex.EncodeToString(hash[:])
@@ -116,6 +120,8 @@ func (e *Engine) Judge(ev Event) Decision {
 func (e *Engine) evaluate(ev Event, r *record) Decision {
 	text := strings.Join([]string{ev.Text, strings.Join(ev.Links, " "), ev.OCR, strings.Join(ev.QR, " ")}, "\n")
 	body := e.inspect(strings.TrimSpace(text))
+	button := inspectButtons(ev.Buttons)
+	buttonAction := inspectButtonAds(ev.Buttons, &body)
 	profile := e.inspect(strings.TrimSpace(ev.Profile + " " + ev.Username + " " + ev.Bio))
 	d := Decision{Action: Allow, Score: max(body.score, profile.score)}
 	add := func(reason string) { d.Reasons = append(d.Reasons, reason) }
@@ -134,8 +140,16 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	if ev.Edited {
 		add("编辑")
 	}
-	if len(ev.Links) > 0 {
+	if len(ev.Links) > 0 || len(ev.Buttons) > 0 {
 		add("消息实体或按钮")
+	}
+	if button.reason != "" {
+		add(button.reason)
+		d.Action = Review
+	}
+	if buttonAction != Allow {
+		add("按钮含推广或凭证诱导")
+		d.Action = Review
 	}
 	if len(ev.QR) > 0 {
 		add("二维码")
@@ -164,18 +178,27 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	if body.risk || body.ad || body.pitch {
 		r.pitch = true
 	}
-	if len(body.target) <= 256 {
+	if button.reason != "" {
+		r.target = button.target
+		r.pitch = true
+	} else if len(body.target) <= 256 {
 		r.target = strings.Clone(body.target)
 	}
 	history := e.history(*r)
 	if history.shared {
-		add("多账号推广相同目标")
+		if button.reason != "" {
+			add("多账号按钮指向相同目标")
+		} else {
+			add("多账号推广相同目标")
+		}
 		d.Action = Review
 	}
 	switch {
 	case body.strong():
 		d.Action = Delete
 		d.CanEscalate = ev.Actor > 0 && !ev.SentByBot() && ev.OCR == "" && len(ev.QR) == 0 && body.target != "" && (body.risk || body.secret)
+	case buttonAction == Delete:
+		d.Action = Delete
 	case profile.strong() && (profile.target != "" || body.pitch):
 		add("资料含明确诱导")
 		d.Action = Delete
