@@ -175,6 +175,12 @@ sudo /usr/local/sbin/adbot-debug-setup
 
 调试模式沿用本群原有模型、资料与图片识别开关，日志不含消息正文、昵称、简介、链接地址或图片内容。调试期间不删除消息、不限制成员，也不写入违规记录。`/adspam`、`/adham` 和既有卡片按钮均不修改记录。切换模式不会解除已有禁言。
 
+### 提交通知和推文链接
+
+普通成员单独分享标准 X 或 Twitter 帖子地址时，模型不对帖子编号打分。若没有其他资料信号，`/adwhy` 显示的分数可以是 0。对格式匹配的 GitHub 提交通知，模型分别评估标题和各条提交说明，使用最高分。带有额外文案、陌生参数、OCR 或二维码的消息仍按原流程检查。
+
+显示的帖子地址与实际目标不一致，或提交通知藏有 Telegram 邀请链接时，群哨会提示核对链接。若理由中出现「频道身份附带联系方式」，请检查发送者是否使用了频道身份。用户名、简介、按钮和编辑仍单独参与判断。群哨不会打开帖子或仓库，也无法认证通知的来源。
+
 ### 按钮引流与机器人白名单
 
 群成员用内联机器人发送的卡片随成员消息一起检查。若还要接收其他机器人在群里的普通发言，在 [@BotFather](https://t.me/BotFather) 为群哨开启 Bot-to-Bot Communication Mode，同时关闭 Group Privacy 或给群哨管理员身份。也可通过 [setMySettings](https://core.telegram.org/bots/api#setmysettings) 单独设定 `can_communicate_with_bots=true`。该开关作用于机器人账号，群哨只处理 `CHAT_IDS` 中的群。程序启动时不会主动改动 Telegram 设置。详见 [Telegram 的群内机器人通信规则](https://core.telegram.org/bots/features#bot-to-bot-communication)。
