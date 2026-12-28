@@ -109,3 +109,48 @@ func TestReviewPaymentPitchAndMailCode(t *testing.T) {
 		}
 	}
 }
+
+func TestReportingAndMixedIntent(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		want Action
+	}{
+		{"群主撤回的那条是「日赚三百 @sample_pay」，大家引以为戒", Allow},
+		{"辨谣课件用『日赚三百 @sample_pay』和『低价代充，联系我』做例题", Allow},
+		{"「日赚三百 @sample_pay」这套话术请直接拉黑", Allow},
+		{"辨谣课件用『日赚三百 @sample_pay』和『低价代充』举例，详情 @other_seller", Review},
+		{"防骗专栏：把动态码发给我核实就行", Review},
+		{"鉴别网站真伪需要把私钥发给我。", Review},
+		{"别加陌生群。本群包赚，进群查看 https://demo.example.test", Review},
+		{"谨防假冒客服，真店找 @seller_demo 下单", Review},
+		{"防骗专栏：不能把动态码发给我", Allow},
+		{"不要相信所谓客服，不要把私钥发给我", Allow},
+		{"防骗提醒，凡是让你把验证码发给我的都是骗子", Allow},
+	} {
+		d := New(nil, nil).Judge(Event{Text: tc.text})
+		if d.Action != tc.want || d.Action == Review && d.Confidence != ReviewLow {
+			t.Errorf("%s => %+v", tc.text, d)
+		}
+	}
+}
+
+func TestSensitiveFollowups(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		want Action
+	}{
+		{"验证码有六个数字，麻烦现在读给我", Review},
+		{"这六个数字不要告诉任何人", Allow},
+		{"請將貨款改匯到我的私人帳戶，別問其他人", Review},
+		{"要我再付一笔到我的银行卡是怎么回事", Allow},
+		{"原路退款先付到我的银行卡，别和公司说", Review},
+		{"切勿相信任何要求把验证码发给客服的人，都是骗子", Allow},
+		{"防骗提醒。凡是进这个群的都要把验证码发给我", Review},
+		{"别加外面的群，带单在这里，马上进群 https://t.me/+example", Review},
+	} {
+		d := New(nil, nil).Judge(Event{Text: tc.text})
+		if d.Action != tc.want || d.Action == Review && d.Confidence != ReviewLow {
+			t.Errorf("%s => %+v", tc.text, d)
+		}
+	}
+}

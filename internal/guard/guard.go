@@ -137,7 +137,7 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 		add("付费或报酬话术引导私下联系")
 	}
 	if body.otp {
-		add("索要短信口令")
+		add("索要口令或登录凭证")
 	}
 	if body.quoteRisk {
 		add("警示或引用之外另有引导")

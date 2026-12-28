@@ -7,6 +7,6 @@
 - [YouTube Spam Collection](https://doi.org/10.24432/C58885)，T. C. Alberto、J. V. Lochter，UCI Machine Learning Repository，2015，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。按视频分组，跳过与留出视频作者重名的训练评论，不导出作者、日期或评论编号。以英文为主，用于补充短评论推广场景。
 - 上述三份新增短文本在本地清理标记、网址、账号和数字，按特征去重后训练或评估。固定版本、下载地址和 SHA-256 见 [community.py](community.py)。未将数据集原件纳入仓库，数据集各自的许可不受本项目源码许可限制。
 - [Matters Spam Research Subset, Matters Lab](https://huggingface.co/datasets/thematters/matters-spam-research/tree/422ce11485dbd0f8f8512dd3392bcfbc4f44848b)，2026，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。仅用于可选的整篇文章评估，不参与训练或模型发布。
-- 合成模板与独立挑战样本由本项目编写。目标字符串仅用于离线测试。请勿访问或联系任何示例目标。
+- 合成模板与独立挑战样本由本项目编写。[成对训练样本](context_samples.py)涵盖 22 类语境。[回归样本](stress_cases.py)和[独立编写的验收消息](context_holdout.jsonl)仅供评估和规则核验，未加入模型训练。目标字符串仅用于离线测试。请勿访问或联系任何示例目标。
 
 分发模型时请保留本说明与 Tatoeba 署名清单。引用不意味着来源方认可本项目。
