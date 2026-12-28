@@ -38,6 +38,7 @@ type Bot struct {
 	profiles   map[profileKey]profile
 	reviews    map[int64]map[int64]*review
 	violations map[int64]map[int64]violation
+	joins      map[int64]*joinWindow
 }
 
 func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
@@ -51,7 +52,9 @@ func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
 	b := &Bot{api: api, cfg: cfg, engines: map[int64]*guard.Engine{}, profiles: map[profileKey]profile{}}
 	b.reviews = make(map[int64]map[int64]*review)
 	b.violations = make(map[int64]map[int64]violation)
+	b.joins = make(map[int64]*joinWindow)
 	for id, ml := range cfg.Chats {
+		b.joins[id] = &joinWindow{people: make(map[int64]*arrival)}
 		b.violations[id] = make(map[int64]violation)
 		b.reviews[id] = make(map[int64]*review)
 		if ml {
@@ -100,6 +103,9 @@ func (b *Bot) Run(ctx context.Context) error {
 			for _, e := range b.engines {
 				e.Expire(now.Unix())
 			}
+			for _, w := range b.joins {
+				w.expire(now.Unix())
+			}
 			b.expireReviews(ctx, now.Unix())
 			cleanup = now.Add(time.Minute)
 		}
@@ -139,6 +145,13 @@ func (b *Bot) Run(ctx context.Context) error {
 }
 
 func (b *Bot) process(ctx context.Context, u telegram.Update, tail []telegram.Update) error {
+	if change := u.ChatMember; change != nil {
+		user, joined, ok := change.Transition()
+		if !ok || change.From.ID <= 0 {
+			return nil
+		}
+		return b.membership(ctx, change.Chat, change.Date, 0, []telegram.User{user}, joined)
+	}
 	if q := u.CallbackQuery; q != nil {
 		text, err := b.callback(ctx, q, tail)
 		return errors.Join(err, b.api.Answer(ctx, q.ID, text))
@@ -171,6 +184,18 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 	engine, ok := b.engines[m.Chat.ID]
 	if !ok || (m.Chat.Type != "group" && m.Chat.Type != "supergroup") || m.IsAutomaticForward || m.MessageID <= 0 {
 		return nil
+	}
+	if len(m.NewChatMembers) != 0 || m.LeftChatMember != nil {
+		if edited || m.SenderChat != nil || m.LeftChatMember != nil && len(m.NewChatMembers) != 0 {
+			return nil
+		}
+		if left := m.LeftChatMember; left != nil {
+			if m.From == nil || m.From.ID != left.ID || m.From.IsBot {
+				return nil
+			}
+			return b.membership(ctx, m.Chat, m.Date, m.MessageID, []telegram.User{*left}, false)
+		}
+		return b.membership(ctx, m.Chat, m.Date, m.MessageID, m.NewChatMembers, true)
 	}
 	if _, handled := b.violations[m.Chat.ID][m.MessageID]; handled && !edited {
 		return nil
