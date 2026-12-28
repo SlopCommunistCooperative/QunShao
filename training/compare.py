@@ -36,10 +36,11 @@ def load_cases(dataset: Path, holdout: Path) -> list[dict]:
     return cases
 
 
-def replay(cases: list[dict], bot: Path, model: Path) -> dict[str, Counter[str]]:
+def judge(inputs: list[dict], bot: Path, model: Path) -> list[dict]:
+    """Assign a fresh chat to every event so no behavioral state is shared."""
     events = [
-        {"chat_id": -i, "actor_id": 42, "message_id": i, "time": i, "text": row["text"]}
-        for i, row in enumerate(cases, 1)
+        {**event, "chat_id": -i, "actor_id": 42, "message_id": i, "time": i}
+        for i, event in enumerate(inputs, 1)
     ]
     output = subprocess.run(
         [bot, "-replay", "-", "-model", model],
@@ -47,11 +48,19 @@ def replay(cases: list[dict], bot: Path, model: Path) -> dict[str, Counter[str]]
         stdout=subprocess.PIPE,
         check=True,
     ).stdout
-    counts: dict[str, Counter[str]] = {}
-    for row, event, line in zip(cases, events, output.splitlines(), strict=True):
+    decisions = []
+    for event, line in zip(events, output.splitlines(), strict=True):
         result = json.loads(line)
         if any(result[k] != event[k] for k in ("chat_id", "message_id")):
             raise ValueError("misaligned replay output")
+        decisions.append(result)
+    return decisions
+
+
+def replay(cases: list[dict], bot: Path, model: Path) -> dict[str, Counter[str]]:
+    decisions = judge([{"text": row["text"]} for row in cases], bot, model)
+    counts: dict[str, Counter[str]] = {}
+    for row, result in zip(cases, decisions, strict=True):
         source = row["source"]
         groups = [source]
         if source in ORIGINAL:
