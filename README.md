@@ -41,14 +41,11 @@ docker run --rm -i --network none qunshao:local \
 
 1. 通过 [@BotFather](https://t.me/BotFather) 创建机器人，将其加入目标群并设为管理员，授予发言和删除消息的权限。
 2. 将 [`.env.example`](.env.example) 复制为 `.env`，设置文件权限为 `0600`，填写令牌 `BOT_TOKEN` 和[群号](docs/operations.md#获取群号) `CHAT_IDS`。
-3. 使用上述镜像启动容器。每个令牌仅运行一个轮询实例，无需开放入站端口。
+3. 在项目根目录使用 [Docker Compose](compose.yaml) 构建并启动容器。每个令牌仅运行一个轮询实例，无需开放入站端口。
 
 ```sh
-docker run -d --name qunshao --restart unless-stopped \
-  --env-file .env \
-  --mount type=volume,src=qunshao-state,dst=/var/lib/adbot/var \
-  qunshao:local
-docker logs -f qunshao
+docker compose up -d --build
+docker compose logs -f bot
 ```
 
 群哨默认以观察模式运行，**仅记录处置建议，不自动删除消息**。管理员可在群内发送 `/adstatus` 查看当前模式。确认判定结果符合群规后，将 `MODE` 设为 `delete` 并[重建容器](docs/operations.md#使用-docker)，即可启用自动删除。沿用原数据卷可保留纠错、禁言和申诉记录。

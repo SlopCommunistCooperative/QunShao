@@ -22,10 +22,11 @@ vi .env
 
 在目标群发一条测试消息。停止其他轮询实例，按部署方式运行对应的命令。
 
-**Docker** · 在仓库根目录[构建镜像](../README.md#离线试跑)后执行。
+**Docker Compose** · 在仓库根目录执行。获取群号时不要同时运行常驻实例。
 
 ```sh
-docker run --rm --env-file .env qunshao:local -groups
+docker compose build bot
+docker compose run --rm --no-deps bot -groups
 ```
 
 **本机程序** · 使用发布包或[从源码编译](#直接运行)后执行。
@@ -41,14 +42,19 @@ set +a
 
 ## 使用 Docker
 
-按[首页部署示例](../README.md#docker-部署)启动。容器以 UID/GID `10001:10001` 运行，使用默认 `LABELS_PATH=var/labels.json` 时，命名卷 `qunshao-state` 挂载在 `/var/lib/adbot/var`。改用宿主机目录时，请保证容器用户能在该目录创建和替换文件。
+使用 Docker Compose 插件，按[首页部署示例](../README.md#docker-部署)启动。服务名为 `bot`。容器以 UID/GID `10001:10001` 运行，根文件系统只读，临时文件写入 `/tmp`。命名卷 `qunshao-state` 挂载在 `/var/lib/adbot/var`。保留默认 `LABELS_PATH=var/labels.json` 可让纠错、挂起和违规记录随卷保留。不要执行 `docker compose down -v`，该命令会删除数据卷。
 
-更新源码后先重新构建镜像。更换镜像或修改 `.env` 后，执行以下命令，再用[首页的启动命令](../README.md#docker-部署)挂载原卷。仅重启旧容器不会重新读取 `.env`。
+在 `compose.yaml` 所在目录执行以下命令。仅重启容器不会重新读取 `.env`。配置含令牌，请限制文件和 Docker 管理权限，不要公开完整的容器检查结果。
 
 ```sh
-docker stop qunshao
-docker rm qunshao
+docker compose config -q
+docker compose up -d --build bot       # 首次运行或更新源码
+docker compose ps
+docker compose logs --tail 50 -f bot
+docker compose up -d --force-recreate bot  # 仅修改 .env 后执行
 ```
+
+切换部署方式时，先备份环境文件和状态目录。构建好镜像后停用旧轮询实例，再迁移状态并启动新容器。原先用 `docker run` 的实例可沿用同名数据卷。原先用 systemd 的实例需将 `/etc/adbot.env` 复制到项目的 `.env`，保留 `0600` 权限。将 `/var/lib/adbot/var/` 下已有数据复制到卷根目录，确保 UID 10001 有读写权限。确认日志出现 `bot ready`、模式正确且无轮询冲突后，再清理旧部署。调试模式的短时模拟计数会随进程重启清空。
 
 镜像内置简体中文和英文 OCR 语言包。请先阅读[模型与内容许可](#模型与内容许可)。如需使用外部模型，将文件只读挂载到容器，并把 `MODEL_PATH` 设为容器内路径。
 
