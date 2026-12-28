@@ -108,3 +108,24 @@ if enabled { enforce(decision) }
 [中文垃圾过滤的多级片段研究](https://cips-cl.org/static/anthology/CCL-2014/CCL-14-098.pdf)提供了字符片段与线性模型的比较思路。本项目选择二值字符 1 至 3 元特征和逻辑回归，便于直接导出稀疏权重，避免分词依赖。朴素贝叶斯适合作为简单基线，相邻片段重叠会重复贡献证据。线性 SVM 需另行解释决策距离。Transformer 需要更多运行时和模型资源。本仓库只实测所交付模型，没有算法间性能排名。
 
 [UCI](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) 有带标签的英文短信，[Tatoeba](https://tatoeba.org/en/downloads) 有可署名使用的普通话例句。中文推广正例以合成为主。检索到的 [Matters 中文语料](https://huggingface.co/datasets/thematters/matters-spam) 标注了非商业与禁止演绎条款，未纳入。来源与处理见[数据清单](../training/NOTICE.md)。
+
+### 社区来源筛选
+
+优先选有明确许可、能固定版本并可直接获取的短文本。MASSIVE 补充正常的简繁中文请求，Elder Safety 提供普通话和粤语反诈场景，YouTube 补充跨视频推广。新增中文模板让正常通知与广告共用开场白，减少对「验证」「查询完成」等提示词的依赖。保留原样本及其分区，再按[来源](training.md#社区数据的用途)分层评估。
+
+- [Chinese-Spam-Dataset](https://github.com/Olivi-9/Chinese-Spam-Dataset) 包含 Telegram 消息，未核实到本项目所需的授权。遵守 [Telegram 内容许可](https://telegram.org/tos/content-licensing)，不收集实际群聊或纠错记录。
+- [TeleAntiFraud](https://huggingface.co/datasets/JimmyMa99/TeleAntiFraud) 和 [Chinese Conversation and Spam](https://huggingface.co/datasets/paulkm/chinese_conversation_and_spam) 在检查时需要申请访问。默认构建不依赖账号或下载令牌。
+- [Matters 研究子集](matters.md)仅收录 CC0 原文，整理成果可按 CC BY 4.0 使用。整篇文章的垃圾标签无法直接用于其中每条短句，因此只在训练外检查长文。
+
+### 扩训取舍
+
+Go 的评分器为最多 16,384 个特征预留了位图。直接扩训产生 23,147 个权重，导致评分时需要额外分配位图。按开场白数量摊薄组合样本贡献，并把最低出现次数从 4 调到 6，限制低频片段占用。长文包含大量不同的字，单字对数几率相加会形成误报。给每个入选单字一次 0.05 的扣减，保留词组贡献。全部变换都在训练时完成，无需调整 Go 评分公式或群内处置条件。
+
+|离线候选|开发集命中广告 / 732|正常进入复核 / 3,034|建议误删|长文模型误报 / 73|
+|---|---:|---:|---:|---:|
+|原权重|528|1|0|3|
+|仅追加三个公开来源并按来源降权|624|1|0|14|
+|再加入群聊组合样本，模板按原权重计|640|2|0|18|
+|采用的压缩与单字扣减版本|612|1|0|4|
+
+开发集用 Go 建议复核或删除作命中，长文用纯模型 ≥ 0.90。另试过仅调低模板梯度、拼接正常训练句、固定偏置和缩小单字权重。选用的版本优先保持短消息误报水平和原有内存分配，接受部分广告漏检与长文表现下降。多轮试验都参考了上述样本，它们只能用于开发比较。详细数据见[处置评估](validation.md)。

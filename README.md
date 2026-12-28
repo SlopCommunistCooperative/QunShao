@@ -71,7 +71,9 @@ docker compose logs -f bot
 
 以跟单广告为例，群哨识别出「零基础教学，一对一带单 `@vipgroup_demo`」，但未识别出措辞更隐晦的「上车！明天开盘跟着老师布局，懂的私」。
 
-在 i5-12600K 单核环境下，[离线回放 8,000 条短消息](docs/performance.md)的耗时中位数为 **120 毫秒**，共测试 7 轮。
+当前[训练和评估语料](docs/training.md)共 26,809 条。新增的 30 条中文广告难例只识别出 7 条，尤其容易漏掉变更收款账户的骗局。[分来源对照](docs/validation.md)列出了复核和删除建议的变化。
+
+在 Apple M1 单核环境下，[离线回放 8,000 条短消息](docs/performance.md)的耗时中位数为 **0.16 秒**，共测试 5 轮。
 
 [管理员命令](docs/operations.md#管理员纠错) · [图片识别](docs/media.md) · [模型训练](docs/training.md) · [模型评估](docs/evaluation.md) · [开发与验收](docs/operations.md#开发与验收)
 

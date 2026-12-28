@@ -1,5 +1,23 @@
 # CPU 性能与资源占用
 
+## 社区语料扩充后的模型
+
+在 Apple M1、macOS arm64、Go 1.26.1 上以 `GOMAXPROCS=1` 测试 `6410d33`。导出模型从 236,411 增至 260,201 字节，非零权重从 13,079 增至 14,217。仍可使用固定大小的去重位图。
+
+|项目|五轮中位数|最小值至最大值|内存|
+|---|---:|---:|---|
+|短消息评分|2.016 µs|2.000–2.023 µs|229–230 B，2 次分配|
+|混合判定|51.859 µs|50.955–53.175 µs|3,027 B，30 次分配|
+|8,000 条离线回放|0.16 秒|0.16–0.16 秒|峰值 RSS 15.2–15.8 MiB|
+
+回放含进程启动与 JSON 读写，系统计时精度为 0.01 秒。五轮共核对 40,000 次动作，均符合预期。未测联网或图片处理。下方 WSL 与 VPS 数据来自历史版本，硬件和测试条件不同。
+
+```sh
+GOMAXPROCS=1 go test -run '^$' -bench 'Benchmark(Score|Judge)$' -benchmem -count=5 ./internal/model ./internal/guard
+go build -trimpath -o bin/adbot ./cmd/adbot
+./scripts/replay-benchmark.sh bin/adbot
+```
+
 ## WSL 2 文本判定优化
 
 2026-12-28 在 Ubuntu 26.04、i5-12600K、Go 1.26.8 上对比 `834b2ef` 和优化版。固定逻辑 CPU 2，`GOMAXPROCS=1`，`CGO_ENABLED=0`。每轮交换先后顺序，各跑 7 次。表中为中位数，括号为最小值和最大值。[逐轮数据](bench-wsl.txt)
