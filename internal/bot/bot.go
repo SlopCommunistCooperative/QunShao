@@ -23,6 +23,7 @@ type API interface {
 	Mute(context.Context, int64, int64, int64) error
 	Ban(context.Context, int64, int64) error
 	Send(context.Context, int64, string) error
+	SendNotice(context.Context, int64, int64, int64, string, [][]telegram.InlineButton) (int64, error)
 	SendReview(context.Context, int64, int64, int64, string, [][]telegram.InlineButton) (int64, error)
 	EditReview(context.Context, int64, int64, string, [][]telegram.InlineButton) error
 	Answer(context.Context, string, string) error
@@ -30,12 +31,13 @@ type API interface {
 }
 
 type Bot struct {
-	api      API
-	cfg      Settings
-	self     telegram.User
-	engines  map[int64]*guard.Engine
-	profiles map[profileKey]profile
-	reviews  map[int64]map[int64]*review
+	api        API
+	cfg        Settings
+	self       telegram.User
+	engines    map[int64]*guard.Engine
+	profiles   map[profileKey]profile
+	reviews    map[int64]map[int64]*review
+	violations map[int64]map[int64]violation
 }
 
 func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
@@ -48,7 +50,9 @@ func New(api API, cfg Settings, score func(string) float64) (*Bot, error) {
 	}
 	b := &Bot{api: api, cfg: cfg, engines: map[int64]*guard.Engine{}, profiles: map[profileKey]profile{}}
 	b.reviews = make(map[int64]map[int64]*review)
+	b.violations = make(map[int64]map[int64]violation)
 	for id, ml := range cfg.Chats {
+		b.violations[id] = make(map[int64]violation)
 		b.reviews[id] = make(map[int64]*review)
 		if ml {
 			b.engines[id] = guard.New(score, labels)
@@ -79,6 +83,9 @@ func (b *Bot) Run(ctx context.Context) error {
 		return errors.New("invalid bot identity")
 	}
 	b.self = self
+	if err := b.restoreViolations(); err != nil {
+		return fmt.Errorf("restore violations: %w", err)
+	}
 	if err := b.restoreHolds(); err != nil {
 		return fmt.Errorf("restore review holds: %w", err)
 	}
@@ -165,6 +172,9 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 	if !ok || (m.Chat.Type != "group" && m.Chat.Type != "supergroup") || m.IsAutomaticForward || m.MessageID <= 0 {
 		return nil
 	}
+	if _, handled := b.violations[m.Chat.ID][m.MessageID]; handled && !edited {
+		return nil
+	}
 	previous := b.reviews[m.Chat.ID][m.MessageID]
 	if previous != nil {
 		if !edited {
@@ -173,6 +183,7 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 		var err error
 		if previous.Until > time.Now().Unix() {
 			previous.Signature = ""
+			previous.expires = previous.Until
 			err = errors.Join(b.saveHolds(previous.chat), b.api.EditReview(ctx, previous.chat, previous.Card,
 				"原消息已编辑，旧判断失效。管理员可单独解除本次禁言。", previous.buttons(b.cfg.ReviewDays)))
 		} else {
@@ -210,14 +221,14 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 	if d.Action == guard.Allow {
 		return nil
 	}
-	slog.Info("decision", "chat", ev.ChatID, "message", ev.ID, "action", d.Action, "score", fmt.Sprintf("%.3f", d.Score), "reasons", d.Reasons)
+	slog.Info("decision", "chat", ev.ChatID, "message", ev.ID, "action", d.Action, "review_confidence", d.Confidence, "score", fmt.Sprintf("%.3f", d.Score), "reasons", d.Reasons)
 	if b.cfg.Mode == "observe" || !fresh(at) {
 		return nil
 	}
 	if d.Action == guard.Review {
 		return b.openReview(ctx, m, ev, d, previous)
 	}
-	return b.enforce(ctx, ev, m.Chat.Type, d, engine, previous)
+	return b.enforce(ctx, ev, m, d, previous)
 }
 
 func fresh(at int64) bool {

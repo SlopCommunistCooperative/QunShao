@@ -3,6 +3,8 @@ package telegram
 import (
 	"context"
 	"errors"
+	"fmt"
+	"html"
 )
 
 func reviewParams(chatID int64, text string, buttons [][]InlineButton) (params, error) {
@@ -32,6 +34,21 @@ func (c *Client) SendReview(ctx context.Context, chatID, replyTo, threadID int64
 		return 0, err
 	}
 	args["reply_parameters"] = params{"message_id": replyTo, "allow_sending_without_reply": false}
+	return c.sendCard(ctx, args, threadID)
+}
+
+// A notice must still be deliverable after the original message was deleted.
+func (c *Client) SendNotice(ctx context.Context, chatID, threadID, actor int64, text string, buttons [][]InlineButton) (int64, error) {
+	mention := fmt.Sprintf(`<a href="tg://user?id=%d">成员 %d</a>，`, actor, actor)
+	args, err := reviewParams(chatID, mention+html.EscapeString(text), buttons)
+	if err != nil {
+		return 0, err
+	}
+	args["parse_mode"] = "HTML"
+	return c.sendCard(ctx, args, threadID)
+}
+
+func (c *Client) sendCard(ctx context.Context, args params, threadID int64) (int64, error) {
 	if threadID > 0 {
 		args["message_thread_id"] = threadID
 	}

@@ -43,12 +43,14 @@ func TestPollThroughMediaAndModeration(t *testing.T) {
 	t.Cleanup(func() { http.DefaultTransport = original })
 	var deleted []int64
 	var restrictions []string
+	notices := 0
 	poll := 0
 	http.DefaultTransport = transport(func(r *http.Request) (*http.Response, error) {
 		if r.URL.Host != "api.telegram.org" {
 			t.Fatalf("unexpected host %s", r.URL.Host)
 		}
 		var params struct {
+			Text    string
 			Offset  int64
 			User    int64 `json:"user_id"`
 			Chat    int64 `json:"chat_id"`
@@ -98,6 +100,12 @@ func TestPollThroughMediaAndModeration(t *testing.T) {
 				t.Fatal(params)
 			}
 			deleted = append(deleted, params.Message)
+		case "sendMessage":
+			notices++
+			if params.Chat != -9 || !strings.Contains(params.Text, "tg://user?id=7") || (notices == 1 && !strings.Contains(params.Text, "警告")) || (notices == 2 && !strings.Contains(params.Text, "禁言")) {
+				t.Fatal(params)
+			}
+			result = fmt.Sprintf(`{"message_id":%d}`, 100+notices)
 		case "restrictChatMember", "banChatMember":
 			if params.Chat != -9 || params.User != 7 {
 				t.Fatal(params)
@@ -113,7 +121,7 @@ func TestPollThroughMediaAndModeration(t *testing.T) {
 	if !errors.As(err, &apiErr) || apiErr.Code != 409 {
 		t.Fatal(err)
 	}
-	if !slices.Equal(deleted, []int64{5, 6, 7, 8}) || !slices.Equal(restrictions, []string{"restrictChatMember", "banChatMember"}) {
+	if notices != 2 || !slices.Equal(deleted, []int64{5, 6, 7, 8}) || !slices.Equal(restrictions, []string{"restrictChatMember", "banChatMember"}) {
 		t.Fatal(deleted, restrictions)
 	}
 }

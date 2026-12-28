@@ -147,7 +147,7 @@ func TestCorrectionScopeAndRestart(t *testing.T) {
 	if err := e.Correct(ev.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	if d := e.Judge(ev); d.Action != Delete || d.CanEscalate {
+	if d := e.Judge(ev); d.Action != Delete || !d.CanEscalate {
 		t.Fatal(d)
 	}
 }
@@ -164,5 +164,54 @@ func TestQuestionsAndObfuscatedTargets(t *testing.T) {
 		if d.Action != Delete {
 			t.Fatal(text, d)
 		}
+	}
+}
+
+func TestReviewConfidence(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		event Event
+		score float64
+		want  ReviewConfidence
+	}{
+		{"rule only", Event{Text: "兼职日结"}, 0, ReviewLow},
+		{"ordinary QR", Event{QR: []string{"https://example.test"}}, 0, ReviewLow},
+		{"forward only", Event{Forward: "兼职日结"}, 0, ReviewLow},
+		{"model only", Event{Text: "周末好"}, .999, ReviewLow},
+		{"warning", Event{Text: "谨防兼职日结诈骗", Profile: "兼职日结"}, .99, ReviewLow},
+		{"contact only", Event{Text: "联系我 @developer"}, 0, ReviewLow},
+		{"promotion and contact", Event{Text: "折扣 @seller"}, 0, ReviewMedium},
+		{"promotion with invitation", Event{Text: "折扣，欢迎咨询 @seller"}, 0, ReviewHigh},
+		{"below score threshold", Event{Text: "兼职日结"}, .8999, ReviewLow},
+		{"medium threshold", Event{Text: "兼职日结"}, .90, ReviewMedium},
+		{"below high threshold", Event{Text: "请提供验证码"}, .9299, ReviewMedium},
+		{"high threshold", Event{Text: "请提供验证码"}, .93, ReviewHigh},
+		{"weak topic", Event{Text: "折扣"}, .99, ReviewMedium},
+		{"topic and invitation", Event{Text: "折扣，欢迎咨询"}, .99, ReviewHigh},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var score func(string) float64
+			if tc.score > 0 {
+				score = func(string) float64 { return tc.score }
+			}
+			got := New(score, nil).Judge(tc.event)
+			if got.Action != Review || got.Confidence != tc.want || got.CanEscalate {
+				t.Fatalf("got %+v, want review %s", got, tc.want)
+			}
+		})
+	}
+
+	e := New(func(s string) float64 {
+		if s == "高分资料" {
+			return .99
+		}
+		return 0
+	}, nil)
+	got := e.Judge(Event{Text: "兼职日结", Profile: "高分资料"})
+	if got.Action != Review || got.Score != .99 || got.Confidence != ReviewLow {
+		t.Fatalf("profile score changed body confidence: %+v", got)
+	}
+	if got := e.Judge(Event{Text: "刷单返利 @seller"}); got.Action != Delete || got.Confidence != "" {
+		t.Fatal(got)
 	}
 }

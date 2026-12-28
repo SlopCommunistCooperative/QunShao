@@ -30,7 +30,7 @@ func (b *Bot) moderationMembers(ctx context.Context, chat, actor int64) (me, tar
 	return me, target, err
 }
 
-func (b *Bot) enforce(ctx context.Context, ev guard.Event, kind string, d guard.Decision, engine *guard.Engine, previous *review) error {
+func (b *Bot) enforce(ctx context.Context, ev guard.Event, m *telegram.Message, d guard.Decision, previous *review) error {
 	me, target, err := b.moderationMembers(ctx, ev.ChatID, ev.Actor)
 	if err != nil {
 		return err
@@ -46,25 +46,12 @@ func (b *Bot) enforce(ctx context.Context, ev guard.Event, kind string, d guard.
 		return fmt.Errorf("delete: %w", err)
 	}
 	slog.Info("deleted", "chat", ev.ChatID, "message", ev.ID)
-	if target.Status == "restricted" {
+	if target.Status == "restricted" || !d.CanEscalate || ev.Actor <= 0 {
 		return nil
 	}
-	engine.ConfirmDeletion(ev.ID)
-	if !d.CanEscalate || ev.Actor <= 0 || kind != "supergroup" || !me.CanRestrictMembers {
-		return nil
-	}
-	if b.cfg.Mode == "ban" && d.Action == guard.Ban {
-		if err = b.api.Ban(ctx, ev.ChatID, ev.Actor); err != nil {
-			return fmt.Errorf("ban: %w", err)
-		}
-		slog.Info("banned", "chat", ev.ChatID, "message", ev.ID)
-	} else if (b.cfg.Mode == "mute" || b.cfg.Mode == "ban") && (d.Action == guard.Mute || d.Action == guard.Ban) {
-		if err = b.api.Mute(ctx, ev.ChatID, ev.Actor, time.Now().Add(5*time.Minute).Unix()); err != nil {
-			return fmt.Errorf("mute: %w", err)
-		}
-		slog.Info("muted", "chat", ev.ChatID, "message", ev.ID)
-	}
-	return nil
+	r := &review{chat: ev.ChatID, Actor: ev.Actor, Original: ev.ID, Thread: m.MessageThreadID, Signature: guard.Signature(ev)}
+	_, err = b.penalize(ctx, r, b.penalty(ev.ChatID, ev.Actor, m.Chat.Type, me), false)
+	return err
 }
 
 func canReview(admin telegram.Member, id int64) bool {
@@ -92,7 +79,16 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 	}
 	send := func(s string) (bool, error) { return true, b.api.Send(ctx, m.Chat.ID, s) }
 	if name == "/adstatus" {
-		return send(fmt.Sprintf("模式 %s，复核 %s，挂起 %d 天，模型 %t，图片 %t，简介 %t", b.cfg.Mode, b.cfg.ReviewMode, b.cfg.ReviewDays, b.cfg.Chats[m.Chat.ID], b.cfg.ScanImages, b.cfg.ScanBio))
+		reviewMode := b.cfg.ReviewMode
+		if (b.cfg.Mode == "mute" || b.cfg.Mode == "ban") && m.Chat.Type == "supergroup" {
+			switch reviewMode {
+			case "hold":
+				reviewMode += fmt.Sprintf("（低置信度仅发卡，中、高置信度分别禁言 %d、%d 分钟）", mediumHold/time.Minute, highHold/time.Minute)
+			case "buttons":
+				reviewMode += fmt.Sprintf("（手动禁言 %d 天）", b.cfg.ReviewDays)
+			}
+		}
+		return send(fmt.Sprintf("模式 %s，复核 %s，模型 %t，图片 %t，简介 %t", b.cfg.Mode, reviewMode, b.cfg.Chats[m.Chat.ID], b.cfg.ScanImages, b.cfg.ScanBio))
 	}
 	var id int64
 	if len(fields) == 2 {
@@ -103,6 +99,13 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 	if id <= 0 {
 		return send("请回复本群消息，或在命令后填写消息编号。")
 	}
+	if v, exists := b.violations[m.Chat.ID][id]; exists && name != "/adwhy" && b.cfg.Mode != "observe" {
+		if name == "/adspam" {
+			return send("该消息已处理，不重复计次。")
+		}
+		status, err := b.revoke(ctx, m.Chat.ID, id, v, admin)
+		return true, errors.Join(err, b.api.Send(ctx, m.Chat.ID, status))
+	}
 	if r := b.reviews[m.Chat.ID][id]; name != "/adwhy" && r != nil && time.Now().Unix() < r.expires {
 		if name == "/adham" {
 			name = reviewAllow
@@ -110,7 +113,7 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 				name = reviewRelease
 			}
 		}
-		status, err := b.decideReview(ctx, r, admin, name)
+		status, err := b.decideReview(ctx, r, admin, name, m.Chat.Type)
 		return true, errors.Join(err, b.api.Send(ctx, m.Chat.ID, status))
 	}
 	d, ok := engine.Lookup(id)
@@ -118,7 +121,28 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 		return send("找不到该消息，请在近期记录过期前操作。")
 	}
 	if name == "/adwhy" {
-		return send(fmt.Sprintf("消息 %d 建议 %s，模型分 %.3f，依据 %s", id, d.Action, d.Score, strings.Join(d.Reasons, "、")))
+		text := fmt.Sprintf("消息 %d 建议 %s，模型分 %.3f，依据 %s", id, d.Action, d.Score, strings.Join(d.Reasons, "、"))
+		if d.Action == guard.Review {
+			level, _ := reviewPolicy(d.Confidence)
+			text += "，广告置信度：" + level
+		}
+		return send(text)
+	}
+	if name == "/adspam" && b.cfg.Mode != "observe" {
+		actor, signature, found := engine.Subject(id)
+		if found && actor > 0 {
+			me, target, err := b.moderationMembers(ctx, m.Chat.ID, actor)
+			if err != nil || target.Status != "member" {
+				return true, errors.Join(err, b.api.Send(ctx, m.Chat.ID, "无法确认普通成员身份，未执行操作。"))
+			}
+			action := b.penalty(m.Chat.ID, actor, m.Chat.Type, me)
+			if action != "warn" && !canRestrict(admin) {
+				return send("需要限制成员权限。")
+			}
+			r := &review{chat: m.Chat.ID, Actor: actor, Original: id, Thread: m.MessageThreadID, Signature: signature}
+			status, err := b.penalize(ctx, r, action, false)
+			return true, errors.Join(err, engine.Correct(id, true), b.api.Send(ctx, m.Chat.ID, "已标记广告，原消息保留。"+status))
+		}
 	}
 	if err := engine.Correct(id, name == "/adspam"); err != nil {
 		return true, err

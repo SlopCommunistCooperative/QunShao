@@ -30,10 +30,10 @@ func TestReviewDurableHold(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
 			b, f, m := newReviewer(t, "mute", mode)
-			days := 30
+			want := int64(30 * 60)
 			if mode == "buttons" {
-				days = 7
-				b.cfg.ReviewDays = days
+				want = 7 * 86400
+				b.cfg.ReviewDays = 7
 			}
 			if err := b.handle(ctx, m, false); err != nil {
 				t.Fatal(err)
@@ -47,7 +47,7 @@ func TestReviewDurableHold(t *testing.T) {
 				}
 			}
 			until := f.target.UntilDate
-			if left := until - time.Now().Unix(); left < int64(days*86400)-5 || left > int64(days*86400) {
+			if left := until - time.Now().Unix(); left < want-5 || left > want {
 				t.Fatal(left)
 			}
 			if !strings.Contains(f.text, time.Unix(until, 0).UTC().Format("2006-01-02")) {
@@ -61,7 +61,7 @@ func TestReviewDurableHold(t *testing.T) {
 			if err != nil || info.Mode().Perm()&0077 != 0 {
 				t.Fatal(info, err)
 			}
-			b.expireReviews(ctx, time.Now().Unix()+3600)
+			b.expireReviews(ctx, until-1)
 			if b.reviews[-100][37] == nil {
 				t.Fatal("card expired before restriction")
 			}
@@ -116,7 +116,7 @@ func TestReviewOldMessage(t *testing.T) {
 	if err := b.process(ctx, f.click(reviewSpam), nil); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(f.text, "48 小时") || !slices.Equal(f.actions, []string{"mute"}) || len(f.buttons) != 0 {
+	if !strings.Contains(f.text, "48 小时") || !slices.Equal(f.actions, []string{"mute", "unmute"}) || len(f.buttons) != 0 {
 		t.Fatal(f)
 	}
 	m.Date, m.MessageID = time.Now().Unix(), 38
@@ -149,7 +149,7 @@ func TestReviewEditedHoldReleaseOnly(t *testing.T) {
 	if err := b.process(ctx, old, nil); err != nil || f.deleted != 0 {
 		t.Fatal(err, f)
 	}
-	if len(f.buttons) != 1 || len(f.buttons[0]) != 1 {
+	if len(f.buttons) != 2 || len(f.buttons[0]) != 1 || f.buttons[1][0].Text != "申诉" {
 		t.Fatal(f.buttons)
 	}
 	if err := b.process(ctx, f.click(f.buttons[0][0].Data), nil); err != nil || !slices.Equal(f.actions, []string{"mute", "unmute"}) {

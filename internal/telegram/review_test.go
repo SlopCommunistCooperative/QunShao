@@ -156,3 +156,16 @@ func TestRejectUnboundReview(t *testing.T) {
 		}
 	}
 }
+
+func TestNoticeAfterDeletion(t *testing.T) {
+	client := reviewRequest(t, "sendMessage", `{
+		"chat_id":-9,"message_thread_id":12,"parse_mode":"HTML",
+		"text":"<a href=\"tg://user?id=7\">成员 7</a>，警告 &lt;1&gt;",
+		"link_preview_options":{"is_disabled":true},
+		"reply_markup":{"inline_keyboard":[[{"text":"申诉","callback_data":"appeal:open"}]]}
+	}`, `{"message_id":80}`)
+	id, err := client.SendNotice(context.Background(), -9, 12, 7, "警告 <1>", [][]InlineButton{{{Text: "申诉", Data: "appeal:open"}}})
+	if err != nil || id != 80 {
+		t.Fatal(id, err)
+	}
+}

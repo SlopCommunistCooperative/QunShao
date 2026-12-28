@@ -19,6 +19,14 @@ const (
 	Ban    Action = "ban"
 )
 
+type ReviewConfidence string
+
+const (
+	ReviewLow    ReviewConfidence = "low"
+	ReviewMedium ReviewConfidence = "medium"
+	ReviewHigh   ReviewConfidence = "high"
+)
+
 type Event struct {
 	ChatID   int64    `json:"chat_id"`
 	ID       int64    `json:"message_id"`
@@ -37,10 +45,11 @@ type Event struct {
 }
 
 type Decision struct {
-	Action      Action   `json:"action"`
-	Score       float64  `json:"score"`
-	Reasons     []string `json:"reasons,omitempty"`
-	CanEscalate bool     `json:"-"`
+	Action      Action           `json:"action"`
+	Score       float64          `json:"score"`
+	Reasons     []string         `json:"reasons,omitempty"`
+	Confidence  ReviewConfidence `json:"review_confidence,omitempty"`
+	CanEscalate bool             `json:"-"`
 }
 
 type record struct {
@@ -81,7 +90,7 @@ func (e *Engine) Judge(ev Event) Decision {
 		if spam {
 			action = Delete
 		}
-		r.decision = Decision{Action: action, Reasons: []string{"管理员匹配"}}
+		r.decision = Decision{Action: action, Reasons: []string{"管理员匹配"}, CanEscalate: spam && ev.Actor > 0}
 	} else {
 		r.decision = e.evaluate(ev, &r)
 	}
@@ -104,7 +113,7 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	if body.target != "" {
 		add("联系方式")
 	}
-	if body.score >= 0.9 {
+	if body.score >= reviewScore {
 		add("模型高分")
 	}
 	if ev.Edited {
@@ -129,6 +138,9 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	}
 	if body.warning {
 		add("防骗或引用语境")
+		if d.Action == Review {
+			d.Confidence = ReviewLow
+		}
 		return d
 	}
 	if body.suspicious() || len(ev.QR) > 0 || (ev.Actor < 0 && body.target != "") {
@@ -164,6 +176,9 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 		if utf8.RuneCountInString(ev.Text) <= 80 {
 			r.fragment = strings.Clone(ev.Text)
 		}
+	}
+	if d.Action == Review {
+		d.Confidence = body.reviewConfidence()
 	}
 	if d.CanEscalate && history.strikes > 0 {
 		d.Action = Mute
@@ -235,4 +250,13 @@ func (e *Engine) Lookup(id int64) (Decision, bool) {
 		}
 	}
 	return Decision{}, false
+}
+
+func (e *Engine) Subject(id int64) (actor int64, signature string, ok bool) {
+	for _, r := range e.recent {
+		if r.id == id {
+			return r.actor, r.signature, true
+		}
+	}
+	return 0, "", false
 }

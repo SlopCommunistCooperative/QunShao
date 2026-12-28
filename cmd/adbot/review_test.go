@@ -59,7 +59,7 @@ func TestReviewDefaultHoldAndRelease(t *testing.T) {
 		case "getUpdates":
 			switch p.Offset {
 			case 0:
-				result = fmt.Sprintf(`[{"update_id":11,"message":{"message_id":55,"date":%d,"chat":{"id":-9,"type":"supergroup"},"from":{"id":7},"text":"兼职日结"}}]`, time.Now().Unix())
+				result = fmt.Sprintf(`[{"update_id":11,"message":{"message_id":55,"date":%d,"chat":{"id":-9,"type":"supergroup"},"from":{"id":7},"text":"折扣 @seller"}}]`, time.Now().Unix())
 			case 12:
 				if allow == "" || until == 0 {
 					t.Fatal("missing review card or restriction")
@@ -93,7 +93,7 @@ func TestReviewDefaultHoldAndRelease(t *testing.T) {
 				t.Fatal(p)
 			}
 			if len(p.Markup.Keys) > 0 {
-				if len(p.Markup.Keys) != 1 || len(p.Markup.Keys[0]) != 2 || !strings.Contains(p.Markup.Keys[0][0].Text, "放行") {
+				if len(p.Markup.Keys) != 2 || p.Markup.Keys[1][0].Text != "申诉" || len(p.Markup.Keys[0]) != 2 || !strings.Contains(p.Markup.Keys[0][0].Text, "放行") {
 					t.Fatal(p)
 				}
 				allow = p.Markup.Keys[0][0].Data
@@ -112,8 +112,8 @@ func TestReviewDefaultHoldAndRelease(t *testing.T) {
 			if p.Permissions["can_send_messages"] {
 				operations = append(operations, "release")
 			} else {
-				const month = 30 * 24 * 3600
-				if remaining := p.Until - time.Now().Unix(); remaining < month-5 || remaining > month {
+				const duration = 5 * 60
+				if remaining := p.Until - time.Now().Unix(); remaining < duration-5 || remaining > duration {
 					t.Fatalf("unexpected default hold duration: %d seconds", remaining)
 				}
 				operations = append(operations, "mute")

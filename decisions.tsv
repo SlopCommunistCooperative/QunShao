@@ -38,3 +38,7 @@ ts	phase	decision	why	evidence	result
 2026-12-28T02:15:08Z	readme-overview	首页用可复现的群聊样例展示判定和复核，完整配置迁至管理指南	方便群主先看效果再选择部署方式	README.md, docs/operations.md, docs/qunshao.svg	三条单句和八条回放核对通过，检查了文档内的 47 个本地链接、11 个配置项和桌面及手机宽度预览
 2026-12-28T02:19:05Z	readme-examples	首页用两条跟单广告展示命中和漏检，保留样本规模与结果表	让群主直接看到群哨能认出哪些话术	README.md	复跑 TestHoldout 并核对手写样例第 10、12 条
 2026-12-28T02:22:50Z	readme-style	首页改用简洁书面语，保留群聊原文和实测结果	统一产品介绍与部署说明的行文风格	README.md	复核手写样例、离线回放与文档链接
+2026-12-28T02:36:55Z	review-confidence	仅对待复核消息按正文证据与模型分数分级	未启用模型的群也需要分级，单独的模型高分和资料信号不足以自动禁言	internal/guard/signals.go, docs/validation.md	对比 64 条手写样例和 2400 条测试集消息，原有动作、得分及依据均一致，进入复核的 6 条正常消息均为低置信度
+2026-12-28T02:36:55Z	review-hold	按用户选择，低置信度只发卡，中、高置信度分别禁言 5、30 分钟，手动禁言沿用配置	取消复核前统一禁言 30 天，保留原消息、管理员放行和已有禁言期限	internal/bot/review.go, internal/bot/holds_test.go, cmd/adbot/review_test.go	验证分级时长、短时禁言到期后复核、换卡失败、权限与重启恢复，完整检查及文档链接校验通过
+2026-12-28T03:22:49Z	penalty	按群和成员长期累计确认违规，首犯警告、再犯禁言 30 分钟、第三次封禁，受 MODE 和权限限制	管理员确认和符合升级条件的自动删除共用同一计数，按原消息编号去重，临时复核不计次	internal/bot/penalty.go, internal/bot/violations.go	模拟重启、重复操作、跨群及跨机器人隔离，检查失败时不新增未保存的处罚
+2026-12-28T03:22:49Z	appeal	警告和禁言提醒仅允许当事人申诉，管理员决定通过或驳回	独立提醒在删帖后仍可操作，复核禁言在原卡处理，解除前比对成员状态与期限	internal/bot/appeal.go, internal/bot/appeal_test.go, internal/telegram/review_test.go	模拟身份冒用、重复提交、批准驳回、权限变化、旧卡和解禁重试。完整检查、2464 条消息回放及 73 个文档链接检查通过

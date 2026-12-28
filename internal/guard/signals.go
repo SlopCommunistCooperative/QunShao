@@ -108,6 +108,11 @@ func visible(s string) string {
 	}, strings.ToLower(norm.NFKC.String(s)))
 }
 
+const (
+	reviewScore = 0.90
+	strongScore = 0.93
+)
+
 type signals struct {
 	risk, ad, pitch, secret, warning bool
 	target                           string
@@ -140,9 +145,23 @@ func (s signals) strong() bool {
 	}
 	return s.risk && (s.target != "" || s.pitch) ||
 		s.secret && (s.target != "" || s.pitch || s.ad) ||
-		s.ad && s.pitch && s.target != "" && s.score >= 0.93
+		s.ad && s.pitch && s.target != "" && s.score >= strongScore
 }
 
 func (s signals) suspicious() bool {
-	return s.risk || s.secret || s.score >= 0.90 || (s.ad || s.pitch) && s.target != ""
+	return s.risk || s.secret || s.score >= reviewScore || (s.ad || s.pitch) && s.target != ""
+}
+
+// Only corroborating signals from the message itself can justify an automatic hold.
+func (s signals) reviewConfidence() ReviewConfidence {
+	contactAd := s.ad && s.target != ""
+	strongCue := s.risk || s.secret || contactAd || (s.ad && s.pitch)
+	switch {
+	case contactAd && s.pitch, s.score >= strongScore && strongCue:
+		return ReviewHigh
+	case contactAd, s.score >= reviewScore && (s.risk || s.secret || s.ad):
+		return ReviewMedium
+	default:
+		return ReviewLow
+	}
 }

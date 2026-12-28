@@ -12,7 +12,15 @@ import (
 	"adguardbot/internal/telegram"
 )
 
+type notice struct {
+	id, chat, thread, actor int64
+	text                    string
+	buttons                 [][]telegram.InlineButton
+}
+
 type fake struct {
+	notices     []notice
+	noticeFails bool
 	API
 	updates                                               []telegram.Update
 	offsets                                               []int64
@@ -21,6 +29,25 @@ type fake struct {
 	bio                                                   string
 	chats                                                 int
 	downloads                                             []string
+}
+
+func (f *fake) SendNotice(_ context.Context, chat, thread, actor int64, text string, buttons [][]telegram.InlineButton) (int64, error) {
+	if f.noticeFails {
+		return 0, errors.New("notice failed")
+	}
+	id := int64(1000 + len(f.notices))
+	f.notices = append(f.notices, notice{id, chat, thread, actor, text, buttons})
+	return id, nil
+}
+
+func (f *fake) EditReview(_ context.Context, chat, id int64, text string, buttons [][]telegram.InlineButton) error {
+	for i, n := range f.notices {
+		if chat == n.chat && id == n.id {
+			f.notices[i].text, f.notices[i].buttons = text, buttons
+			return nil
+		}
+	}
+	return errors.New("unknown notice")
 }
 
 func (f *fake) Me(context.Context) (telegram.User, error) {
@@ -60,7 +87,7 @@ func (f *fake) Delete(context.Context, int64, int64) error {
 	return nil
 }
 func (f *fake) Mute(_ context.Context, _, _, until int64) error {
-	if left := until - time.Now().Unix(); left < 295 || left > 300 {
+	if left := until - time.Now().Unix(); left < 1795 || left > 1800 {
 		return errors.New("unsafe mute")
 	}
 	f.actions = append(f.actions, "mute")
@@ -203,7 +230,7 @@ func TestCorrectionsRequireAdmin(t *testing.T) {
 		f := &fake{updates: []telegram.Update{{UpdateID: 1, Message: example(1)}, {UpdateID: 2, Message: cmd}, {UpdateID: 3, Message: example(3)}}}
 		run(t, f, "ban")
 		if admin {
-			if len(f.actions) != 2 || !strings.HasPrefix(f.actions[1], "已记录") {
+			if len(f.actions) != 2 || !strings.Contains(f.actions[1], "撤销") {
 				t.Fatal(f.actions)
 			}
 		} else if !slices.Equal(f.actions, []string{"delete", "delete", "mute"}) {

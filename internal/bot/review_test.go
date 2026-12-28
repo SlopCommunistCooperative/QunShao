@@ -45,6 +45,9 @@ func (f *reviewAPI) SendReview(_ context.Context, chat, original, thread int64, 
 }
 
 func (f *reviewAPI) EditReview(_ context.Context, chat, id int64, text string, buttons [][]telegram.InlineButton) error {
+	if !f.editFails && id >= 1000 {
+		return f.fake.EditReview(context.Background(), chat, id, text, buttons)
+	}
 	if !f.editFails && chat == -100 && id == f.card-1 && len(buttons) == 0 {
 		f.retired = id
 		return nil
@@ -94,6 +97,9 @@ func newReviewer(t *testing.T, mode, reviewMode string) (*Bot, *reviewAPI, *tele
 	b.self, _ = f.Me(context.Background())
 	m := example(37)
 	m.MessageThreadID, m.Text = 9, "兼职日结"
+	if reviewMode == "hold" {
+		m.Text = "折扣，欢迎咨询 @seller"
+	}
 	return b, f, m
 }
 
@@ -252,11 +258,11 @@ func TestReviewRejectsUntrustedCallbacks(t *testing.T) {
 }
 
 func TestReviewHoldAndChanges(t *testing.T) {
-	for _, name := range []string{"allow", "spam", "other restriction", "lost rights", "unmute failed", "expired", "edited", "edited later", "command", "label only"} {
+	for _, name := range []string{"allow", "spam", "other restriction", "lost rights", "unmute failed", "expired", "edited", "edited later", "command", "confirm by command"} {
 		t.Run(name, func(t *testing.T) {
 			ctx := context.Background()
 			b, f, m := newReviewer(t, "ban", "hold")
-			if err := b.handle(ctx, m, false); err != nil || len(f.buttons) != 1 || !slices.Equal(f.actions, []string{"mute"}) {
+			if err := b.handle(ctx, m, false); err != nil || len(f.buttons) != 2 || f.buttons[1][0].Text != "申诉" || !slices.Equal(f.actions, []string{"mute"}) {
 				t.Fatal(err, f)
 			}
 			u := f.click(reviewAllow)
@@ -267,7 +273,7 @@ func TestReviewHoldAndChanges(t *testing.T) {
 				want = append(want, "unmute")
 			case "spam":
 				u = f.click(reviewSpam)
-				want = append(want, "delete")
+				want = append(want, "delete", "unmute")
 			case "other restriction":
 				f.target.UntilDate++
 			case "lost rights":
@@ -288,10 +294,10 @@ func TestReviewHoldAndChanges(t *testing.T) {
 					tail = []telegram.Update{edit}
 				}
 				u = f.click(reviewSpam)
-			case "command", "label only":
+			case "command", "confirm by command":
 				cmd := example(45)
 				cmd.From.ID, cmd.Text = 1, "/adham 37"
-				if name == "label only" {
+				if name == "confirm by command" {
 					cmd.Text = "/adspam 37"
 				}
 				u = telegram.Update{Message: cmd}
@@ -306,14 +312,12 @@ func TestReviewHoldAndChanges(t *testing.T) {
 					t.Fatal(f)
 				}
 			}
-			if name == "command" || name == "label only" {
+			if name == "command" || name == "confirm by command" {
 				if len(f.buttons) > 0 || !strings.HasPrefix(f.actions[len(f.actions)-1], "已") {
 					t.Fatal(f)
 				}
 				f.actions = f.actions[:len(f.actions)-1]
-				if name == "command" {
-					want = append(want, "unmute")
-				}
+				want = append(want, "unmute")
 			}
 			if !slices.Equal(f.actions, want) {
 				t.Fatal(f.actions, want)
@@ -408,11 +412,138 @@ func TestReviewEditCannotLiftOrExtendRestriction(t *testing.T) {
 			}
 			continue
 		}
-		if f.card != 102 || f.retired != 101 || len(f.buttons) != 1 || !slices.Equal(f.actions, []string{"mute"}) {
+		if f.card != 102 || f.retired != 101 || len(f.buttons) != 2 || f.buttons[1][0].Text != "申诉" || !slices.Equal(f.actions, []string{"mute"}) {
 			t.Fatal(f)
 		}
 		if err := b.process(ctx, f.click(reviewAllow), nil); err != nil || !slices.Equal(f.actions, []string{"mute", "unmute"}) {
 			t.Fatal(err, f)
+		}
+	}
+}
+
+func TestReviewWeakEvidenceNeverMutes(t *testing.T) {
+	ctx := context.Background()
+	for _, text := range []string{"兼职日结", "日结兼职怎么报税比较好", "可以联系我一起翻译这个开源工具 @dev_example", "输入验证码才能在自己的手机上登录，对吗"} {
+		t.Run(text, func(t *testing.T) {
+			b, f, m := newReviewer(t, "ban", "hold")
+			m.Text = text
+			if err := b.handle(ctx, m, false); err != nil {
+				t.Fatal(err)
+			}
+			if f.original != m.MessageID || len(f.buttons) != 1 || len(f.actions) != 0 {
+				t.Fatalf("expected review only, got %v, %s", f.actions, f.text)
+			}
+			if _, err := os.Stat(b.holdPath(m.Chat.ID)); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("unexpected hold file: %v", err)
+			}
+			if err := b.process(ctx, f.click(reviewMute), nil); err != nil || len(f.actions) != 0 {
+				t.Fatal(err, f.actions)
+			}
+			if err := b.process(ctx, f.click(reviewAllow), nil); err != nil || len(f.actions) != 0 || len(f.buttons) != 0 {
+				t.Fatal(err, f.actions, f.buttons)
+			}
+		})
+	}
+}
+
+func TestReviewAutoHoldDuration(t *testing.T) {
+	for _, tc := range []struct {
+		text, level string
+		seconds     int64
+	}{
+		{"兼职日结", "低", 0},
+		{"折扣 @seller", "中", 300},
+		{"折扣，欢迎咨询 @seller", "高", 1800},
+	} {
+		t.Run(tc.level, func(t *testing.T) {
+			ctx := context.Background()
+			b, f, m := newReviewer(t, "mute", "hold")
+			b.cfg.ReviewDays = 365
+			m.Text = tc.text
+			now := time.Now().Unix()
+			if err := b.handle(ctx, m, false); err != nil {
+				t.Fatal(err)
+			}
+			r := b.reviews[m.Chat.ID][m.MessageID]
+			if r == nil || r.canMute || !strings.Contains(f.text, "广告置信度："+tc.level) {
+				t.Fatal(r, f.text)
+			}
+			if tc.seconds == 0 {
+				if r.Until != 0 || len(f.actions) != 0 {
+					t.Fatal(r, f.actions)
+				}
+				return
+			}
+			if !slices.Equal(f.actions, []string{"mute"}) || r.Until != f.target.UntilDate ||
+				r.Until < now+tc.seconds || r.Until > time.Now().Unix()+tc.seconds {
+				t.Fatal(r, f.actions)
+			}
+			if r.expires < now+600 || !strings.Contains(f.text, time.Unix(r.Until, 0).UTC().Format("15:04:05 UTC")) {
+				t.Fatal(r, f.text)
+			}
+		})
+	}
+}
+
+func TestReviewHigherConfidenceReplacesWeakCard(t *testing.T) {
+	ctx := context.Background()
+	b, f, m := newReviewer(t, "mute", "hold")
+	m.Text = "可以联系我一起翻译这个开源工具 @dev_example"
+	if err := b.handle(ctx, m, false); err != nil {
+		t.Fatal(err)
+	}
+	old := f.click(reviewAllow)
+	m.MessageID++
+	m.Text = "折扣，欢迎咨询 @seller"
+	f.sendFails = true
+	if err := b.handle(ctx, m, false); err == nil || b.reviews[-100][37] == nil || len(f.actions) != 0 {
+		t.Fatalf("failed card delivery must preserve the first review: %v, %v", err, f.actions)
+	}
+	f.sendFails = false
+	m.MessageID++
+	if err := b.handle(ctx, m, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.process(ctx, old, nil); err != nil || len(b.reviews[-100]) != 1 || b.reviews[-100][39] == nil ||
+		!slices.Equal(f.actions, []string{"mute"}) || f.retired != 101 {
+		t.Fatal(err, f)
+	}
+}
+
+func TestReviewAfterShortMute(t *testing.T) {
+	ctx := context.Background()
+	b, f, m := newReviewer(t, "mute", "hold")
+	m.Text = "折扣 @seller"
+	if err := b.handle(ctx, m, false); err != nil {
+		t.Fatal(err)
+	}
+	b.expireReviews(ctx, f.target.UntilDate)
+	f.target = telegram.Member{}
+	if r := b.reviews[-100][37]; r == nil || r.Until != 0 {
+		t.Fatal(r)
+	}
+	if err := b.process(ctx, f.click(reviewSpam), nil); err != nil || f.deleted != 37 ||
+		!slices.Equal(f.actions, []string{"mute", "delete"}) {
+		t.Fatal(err, f)
+	}
+}
+
+func TestReviewAdminCommands(t *testing.T) {
+	ctx := context.Background()
+	b, f, m := newReviewer(t, "ban", "hold")
+	if err := b.handle(ctx, m, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ mode, command, want string }{
+		{"hold", "/adwhy 37", "广告置信度：高"},
+		{"hold", "/adstatus", "5、30 分钟"},
+		{"buttons", "/adstatus", "手动禁言 30 天"},
+	} {
+		b.cfg.ReviewMode = tc.mode
+		cmd := example(45)
+		cmd.From.ID, cmd.Text = 1, tc.command
+		if err := b.handle(ctx, cmd, false); err != nil || !strings.Contains(f.actions[len(f.actions)-1], tc.want) {
+			t.Fatal(tc, err, f.actions)
 		}
 	}
 }
