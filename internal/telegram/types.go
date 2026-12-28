@@ -1,10 +1,11 @@
 package telegram
 
 type Update struct {
-	UpdateID      int64          `json:"update_id"`
-	Message       *Message       `json:"message"`
-	EditedMessage *Message       `json:"edited_message"`
-	CallbackQuery *CallbackQuery `json:"callback_query"`
+	UpdateID      int64              `json:"update_id"`
+	Message       *Message           `json:"message"`
+	EditedMessage *Message           `json:"edited_message"`
+	CallbackQuery *CallbackQuery     `json:"callback_query"`
+	ChatMember    *ChatMemberUpdated `json:"chat_member"`
 }
 
 type CallbackQuery struct {
@@ -56,6 +57,8 @@ type Message struct {
 	SenderChat         *Chat       `json:"sender_chat"`
 	ViaBot             *User       `json:"via_bot"`
 	IsAutomaticForward bool        `json:"is_automatic_forward"`
+	NewChatMembers     []User      `json:"new_chat_members"`
+	LeftChatMember     *User       `json:"left_chat_member"`
 	Text               string      `json:"text"`
 	Caption            string      `json:"caption"`
 	Entities           []Entity    `json:"entities"`

@@ -60,7 +60,7 @@ func TestAPICalls(t *testing.T) {
 		case "getMe":
 			result = `{"id":42,"is_bot":true,"username":"trial_bot"}`
 		case "getUpdates":
-			if payload.Offset != 45 || payload.Timeout <= 0 || !slices.Equal(payload.Updates, []string{"message", "edited_message", "callback_query"}) {
+			if payload.Offset != 45 || payload.Timeout <= 0 || !slices.Equal(payload.Updates, []string{"message", "edited_message", "callback_query", "chat_member"}) {
 				t.Errorf("bad polling request %+v", payload)
 			}
 			result = `[{"update_id":45,"message":{"message_id":51,"chat":{"id":-1000000000012},"from":{"id":22},"photo":[{"file_id":"photo"}]}},{"update_id":46,"edited_message":{"message_id":51,"edit_date":77,"sender_chat":{"id":-99},"caption":"修改"}}]`
