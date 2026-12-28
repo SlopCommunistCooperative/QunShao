@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 var (
@@ -17,6 +18,9 @@ var (
 
 // Keep hidden destinations. Telegram also reports visible URLs as entities.
 func messageBody(ev Event) string {
+	if len(ev.Links) == 0 && ev.OCR == "" && len(ev.QR) == 0 {
+		return strings.TrimSpace(ev.Text)
+	}
 	var body strings.Builder
 	body.WriteString(ev.Text)
 	for _, link := range ev.Links {
@@ -53,11 +57,7 @@ func (e *Engine) inspectBody(ev Event) signals {
 	}
 	if strings.Contains(plain, " new commit") {
 		if parts := commitMessages(plain, ev.Links); e.score != nil && textOnly && parts != nil {
-			body := inspectRules(text)
-			for _, part := range parts {
-				body.score = max(body.score, e.score(part))
-			}
-			return body
+			return e.inspectParts(text, parts)
 		}
 		if header, _, _ := strings.Cut(plain, "\n"); commitHeader.MatchString(strings.TrimSpace(header)) {
 			for _, link := range ev.Links {
@@ -68,8 +68,42 @@ func (e *Engine) inspectBody(ev Event) signals {
 				}
 			}
 		}
+		return e.inspect(text)
+	}
+	if e.score != nil && textOnly && strings.Contains(plain, "\n") && (ev.SentByBot() || len(plain) >= 256) {
+		if parts := paragraphs(plain); len(parts) > 1 {
+			return e.inspectParts(text, parts)
+		}
 	}
 	return e.inspect(text)
+}
+
+func (e *Engine) inspectParts(text string, parts []string) signals {
+	body := inspectRules(text)
+	for _, part := range parts {
+		body.score = max(body.score, e.score(part))
+	}
+	return body
+}
+
+// Keep short fragments together and never silently discard the final line.
+func paragraphs(text string) []string {
+	var parts []string
+	start, count := 0, 0
+	for i, r := range text {
+		if !unicode.IsSpace(r) {
+			count++
+		}
+		if r == '\n' && count >= 12 {
+			parts = append(parts, text[start:i])
+			start = i + 1
+			count = 0
+		}
+	}
+	if suffix := strings.TrimSpace(text[start:]); suffix != "" {
+		parts = append(parts, suffix)
+	}
+	return parts
 }
 
 // Keep human text separate only when every row and link fits the digest.

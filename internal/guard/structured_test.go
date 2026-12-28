@@ -92,3 +92,43 @@ func TestStructuredMessagesKeepIndependentEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestLongTextSegmentsAndHiddenLinks(t *testing.T) {
+	const note = "System notification: task succeeded"
+	const hidden = "https://demo.example.test/hidden"
+	const visible = "https://demo.example.test/docs"
+	text := note + "\n" + visible + "\n" + note
+	ev := Event{Actor: 5, BotID: 5, Text: text, Links: []string{visible, hidden}}
+	full := messageBody(ev)
+	if strings.Count(full, visible) != 1 || !strings.Contains(full, hidden) {
+		t.Fatalf("lost or duplicate destination: %q", full)
+	}
+	e := New(func(part string) float64 {
+		if strings.Contains(part, "\n") || strings.Contains(part, "引流尾句") {
+			return .98
+		}
+		return .08
+	}, nil)
+	if d := e.Judge(ev); d.Action != Allow || d.Score != .08 {
+		t.Fatal(d)
+	}
+	ev.Text += "\n引流尾句"
+	if d := e.Judge(ev); d.Action != Review || d.Score != .98 {
+		t.Fatal(d)
+	}
+	ev.Text = note + "\n兼职\n日结"
+	if d := e.Judge(ev); d.Action != Delete {
+		t.Fatal(d)
+	}
+	ev.Text = note + "\n" + note
+	ev.Links = []string{"tg://login?token=example"}
+	if d := e.Judge(ev); d.Action != Delete {
+		t.Fatal(d)
+	}
+	ev.BotID = 0
+	ev.Text = strings.Repeat(note+"\n", 10) + "引流尾句"
+	ev.Links = nil
+	if d := e.Judge(ev); d.Action != Review || d.Score != .98 {
+		t.Fatal(d)
+	}
+}
