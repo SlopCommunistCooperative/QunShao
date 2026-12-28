@@ -15,9 +15,30 @@ var (
 	issuePath    = regexp.MustCompile(`^(?:pull|issues)/[1-9][0-9]*$`)
 )
 
+// Keep hidden destinations. Telegram also reports visible URLs as entities.
+func messageBody(ev Event) string {
+	var body strings.Builder
+	body.WriteString(ev.Text)
+	for _, link := range ev.Links {
+		if link != "" && !strings.Contains(ev.Text, link) {
+			body.WriteByte('\n')
+			body.WriteString(link)
+		}
+	}
+	if ev.OCR != "" {
+		body.WriteByte('\n')
+		body.WriteString(ev.OCR)
+	}
+	for _, qr := range ev.QR {
+		body.WriteByte('\n')
+		body.WriteString(qr)
+	}
+	return strings.TrimSpace(body.String())
+}
+
 // Rules always see the original text, entity targets and media.
 func (e *Engine) inspectBody(ev Event) signals {
-	text := strings.TrimSpace(strings.Join([]string{ev.Text, strings.Join(ev.Links, " "), ev.OCR, strings.Join(ev.QR, " ")}, "\n"))
+	text := messageBody(ev)
 	plain := strings.TrimSpace(ev.Text)
 	textOnly := ev.OCR == "" && len(ev.QR) == 0
 	if len(plain) >= len("x.com/a/status/1") && postURL.MatchString(plain) {

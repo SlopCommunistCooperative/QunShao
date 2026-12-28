@@ -130,6 +130,15 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	if body.secret {
 		add("索要凭证或扫码验证")
 	}
+	if body.payment {
+		add("催转私人账户")
+	}
+	if body.otp {
+		add("索要短信口令")
+	}
+	if body.quoteRisk {
+		add("警示或引用之外另有引导")
+	}
 	if body.target != "" {
 		add("联系方式")
 	}
