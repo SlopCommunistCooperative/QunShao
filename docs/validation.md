@@ -70,3 +70,17 @@ go test -race -count=1 -run 'Review|Unmute' ./internal/bot ./internal/telegram .
 ### 处罚与申诉
 
 [申诉测试](../internal/bot/appeal_test.go)覆盖警告、禁言和封禁顺序，警告后重启、待审申诉恢复、重复确认、冒名申诉、越权审批、批准与驳回、其他管理员改动禁言期限、存储及解禁失败。模拟 Telegram 请求检查删除原消息后单独发送的提醒、原话题编号、当事人链接和申诉按钮。未在真实群执行处罚。
+
+### 入群广告、秒退与批量入群
+
+在仓库根目录运行以下回归测试，无需令牌或真实群。
+
+```sh
+go test -count=1 -race -run 'Membership|InspectJoin|Debug' ./internal/telegram ./internal/guard ./internal/bot ./cmd/adbot
+```
+
+- [成员变更](../internal/telegram/membership_test.go)和[资料判定](../internal/guard/join_test.go)覆盖邀请人和新成员身份、主动退出与被踢、混淆昵称、相似编号、外部联系方式、防骗提示及仅有模型高分的情况。
+- [行为测试](../internal/bot/membership_test.go)核对 30 秒秒退和 60 秒批量入群的统计窗口、跨群隔离、正常批量入群、简介查询上限、混合邀请、重复更新、权限不足和删除失败。检查即使开启封禁模式也不会因系统提示记次或处罚成员。
+- [模拟长轮询](../cmd/adbot/membership_test.go)分批送达系统消息和成员状态，验证去重、群内调试提醒，以及 Telegram 拒绝回复系统消息时的处理。检查请求中没有删除、禁言或封禁操作。
+
+Ubuntu amd64 上的上述测试共 21 项通过。线上仅核对单实例、配置、数据卷、订阅和轮询，未安排真实成员进退群。现有普通消息评估指标不代表入群广告检出率。

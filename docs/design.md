@@ -34,12 +34,22 @@ if enabled { enforce(decision) }
 
 ## Telegram 边界
 
-- [Update](https://core.telegram.org/bots/api#update) 订阅 `message`、`edited_message` 和 `callback_query`。同批相同群号与消息号取最后一版。只处理时间不早于本机 120 秒、也不超前 30 秒的消息或编辑。无通用群历史回读，未见的编辑、私聊和离线积压可能遗漏。
-- [Message](https://core.telegram.org/bots/api#message) 中的 `sender_chat` 优先于兼容用的 `from`。不处罚匿名群管理身份，不对频道所有者调用封禁接口。跳过关联频道自动转发、普通机器人账号和非群聊。检查文本、说明、贴纸、照片和文件，未做视频逐帧、语音转写、头像识别或成员入群扫描。
+- [Update](https://core.telegram.org/bots/api#update) 订阅 `message`、`edited_message`、`callback_query` 和 `chat_member`。同批相同群号与消息号取最后一版。消息、编辑和成员变更只接受过去 120 秒至未来 30 秒内的时间戳。无通用群历史回读，未见的编辑、私聊和离线积压可能遗漏。
+- [Message](https://core.telegram.org/bots/api#message) 中的 `sender_chat` 优先于兼容用的 `from`。不处罚匿名群管理身份，不对频道所有者调用封禁接口。跳过关联频道自动转发、普通机器人账号和非群聊。检查文本、说明、贴纸、照片和文件，未做视频逐帧、语音转写、头像识别或全群成员扫描。
 - [MessageEntity](https://core.telegram.org/bots/api#messageentity) 的偏移以 UTF-16 单元计。`text_link` 直接取目标，提取 [InlineKeyboardButton](https://core.telegram.org/bots/api#inlinekeyboardbutton) 的 URL、登录或 Web App 地址。可见昵称取自当前消息，不支持历史昵称追溯。
 - [getChat](https://core.telegram.org/bots/api#getchat) 可能无法访问用户私聊资料。[ChatFullInfo](https://core.telegram.org/bots/api#chatfullinfo) 的简介为可选值。按群和发送者缓存，成功 10 分钟，失败 1 分钟，最多 1,024 项。缓存期间资料变化有延迟。没有跨群用户画像。
-- 执行前用 [getChatMember](https://core.telegram.org/bots/api#getchatmember) 检查机器人的删除权限，用户必须明确是普通成员。查询失败、群主、管理员、已退出者均跳过。已限制者仅允许处理同一条消息的复核禁言，见下节。频道只核验机器人权限。普通群只尝试删除，升级动作限超级群。Telegram 还会限制[删除时效](https://core.telegram.org/bots/api#deletemessage)和[禁言期限](https://core.telegram.org/bots/api#restrictchatmember)。
+- 处理普通发言前用 [getChatMember](https://core.telegram.org/bots/api#getchatmember) 检查机器人的删除权限，用户必须明确是普通成员。查询失败、群主、管理员、已退出者均跳过。已限制者仅允许处理同一条消息的复核禁言，见[人工复核](#人工复核)。频道只核验机器人权限。普通群只尝试删除，升级动作限超级群。Telegram 还会限制[删除时效](https://core.telegram.org/bots/api#deletemessage)和[禁言期限](https://core.telegram.org/bots/api#restrictchatmember)。
 - 更新按序处理，下一轮以偏移量确认。自动判定仅在删除成功后计次，管理员可直接确认违规。接口调用没有跨请求事务，权限或消息在请求之间仍可能变化。进程异常退出后末批可能重放，先前已删除的消息再次删除失败不会记分。程序不恢复被删内容。
+
+## 入退群事件
+
+[事件解析](../internal/telegram/membership.go)从 `new_chat_members` 逐个读取新成员，避免把邀请人当成广告号。仅在操作者是退出者本人时采纳主动退群。管理员机器人还可收到 [ChatMemberUpdated](https://core.telegram.org/bots/api#chatmemberupdated)，只取实际入群和主动退出，忽略踢人和权限变更。两路事件在同群同账号 5 秒内合并，后到的系统消息可补齐消息编号。
+
+[资料判定](../internal/guard/join.go)分别检查昵称、用户名和可见简介。排除防骗语境，不把账号自身的用户名当成推广目标。归一化外部联系方式及疑似引流名称的数字、编号后，按群统计不同账号。开启简介扫描时复用缓存，每群每 10 秒最多新查 4 次，每个入群事件共用 1.5 秒查询预算。
+
+[行为统计](../internal/bot/membership.go)只保存在内存中，每群最多 512 个账号，记录保留 120 秒，重启清空。第三个同目标或相似推广名称的账号单独入群时，回查 60 秒内符合清理条件的独立提示。多人共用提示最多核验 8 人，任一人不符合条件就整条保留。
+
+[清理系统消息](../internal/bot/join_actions.go)前核验机器人具备管理员删除权限，相关账号状态须为普通成员或已离开，查询失败时保留提示。只处理已知消息编号，不写入普通发言的复核、处罚或训练记录。详见[入群广告与秒退](operations.md#入群广告与秒退)。
 
 ## 人工复核
 

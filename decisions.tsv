@@ -45,3 +45,5 @@ ts	phase	decision	why	evidence	result
 2026-12-28T04:37:05Z	debug	新增只读调试模式，复核和处罚在原话题预览，放行消息通过 /adwhy 查询	群管理员可验证分级复核和连续违规处置，模拟计数与正式处罚隔离，调试日志不含消息正文	internal/bot/debug.go, internal/bot/debug_test.go, docs/operations.md	通过静态检查、竞态检测、命令与旧按钮只读测试、原话题提醒和连续违规模拟，2464 条样例原有判定一致
 2026-12-28T07:10:27Z	debug-setup	用交互命令填写群号与令牌并启动 debug	避免令牌进入命令参数与历史，配置未填时跳过启动	deploy/adbot-debug-setup, docs/operations.md	Ubuntu 24.04 上通过 8 项 debug 测试和离线回放，用临时模拟服务核对格式校验、成功启动与失败回滚，未使用真实令牌
 2026-12-28T07:49:33Z	compose	使用单个 Compose 服务复用现有配置和持久卷	保持 debug 模式并避免 Telegram 重复轮询	compose.yaml, docs/operations.md	比对 11 个运行配置项，迁移前无落盘数据。验证卷权限、单实例和轮询后清理旧 systemd 部署
+2026-12-28T08:05:50Z	membership	独立检查新成员资料，按群合并入退群提示和成员状态	避免误罚邀请人、重复统计、把被踢当秒退或因集中入群误删正常提示	internal/bot/membership.go, internal/guard/join.go, docs/validation.md	30 秒内主动退出与 60 秒内不同账号关联。仅处理有广告证据的系统消息，不累计违规。全量检查、竞态测试和模拟长轮询通过
+2026-12-28T08:05:50Z	compose	保留原配置与数据卷，单实例更新到入群检测版，继续使用 debug	验证新订阅和只读模式，避免旧实例并发轮询	compose.yaml, docs/operations.md, docs/validation.md	Ubuntu 通过 21 项回归和断网推理。比对构建源码、环境变量与数据卷，确认 chat_member 已订阅且无轮询错误。普通成员仅依赖实际送达的系统消息
