@@ -78,6 +78,9 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 		return false, nil
 	}
 	send := func(s string) (bool, error) { return true, b.api.Send(ctx, m.Chat.ID, s) }
+	if b.cfg.Mode == "debug" && (name == "/adspam" || name == "/adham") {
+		return send("调试模式只读，未修改纠错或违规记录。")
+	}
 	if name == "/adstatus" {
 		reviewMode := b.cfg.ReviewMode
 		if (b.cfg.Mode == "mute" || b.cfg.Mode == "ban") && m.Chat.Type == "supergroup" {
@@ -99,7 +102,7 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 	if id <= 0 {
 		return send("请回复本群消息，或在命令后填写消息编号。")
 	}
-	if v, exists := b.violations[m.Chat.ID][id]; exists && name != "/adwhy" && b.cfg.Mode != "observe" {
+	if v, exists := b.violations[m.Chat.ID][id]; exists && name != "/adwhy" && b.cfg.canModerate() {
 		if name == "/adspam" {
 			return send("该消息已处理，不重复计次。")
 		}
@@ -121,6 +124,9 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 		return send("找不到该消息，请在近期记录过期前操作。")
 	}
 	if name == "/adwhy" {
+		if b.cfg.Mode == "debug" {
+			return send(b.debugExplanation(m.Chat, id, d))
+		}
 		text := fmt.Sprintf("消息 %d 建议 %s，模型分 %.3f，依据 %s", id, d.Action, d.Score, strings.Join(d.Reasons, "、"))
 		if d.Action == guard.Review {
 			level, _ := reviewPolicy(d.Confidence)
@@ -128,7 +134,7 @@ func (b *Bot) command(ctx context.Context, m *telegram.Message, engine *guard.En
 		}
 		return send(text)
 	}
-	if name == "/adspam" && b.cfg.Mode != "observe" {
+	if name == "/adspam" && b.cfg.canModerate() {
 		actor, signature, found := engine.Subject(id)
 		if found && actor > 0 {
 			me, target, err := b.moderationMembers(ctx, m.Chat.ID, actor)

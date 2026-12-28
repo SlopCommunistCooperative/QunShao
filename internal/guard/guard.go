@@ -91,6 +91,9 @@ func (e *Engine) Judge(ev Event) Decision {
 			action = Delete
 		}
 		r.decision = Decision{Action: action, Reasons: []string{"管理员匹配"}, CanEscalate: spam && ev.Actor > 0}
+		if r.decision.CanEscalate {
+			r.decision.escalate(e.history(r).strikes)
+		}
 	} else {
 		r.decision = e.evaluate(ev, &r)
 	}
@@ -180,14 +183,19 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	if d.Action == Review {
 		d.Confidence = body.reviewConfidence()
 	}
-	if d.CanEscalate && history.strikes > 0 {
-		d.Action = Mute
-		if history.strikes >= 2 {
-			d.Action = Ban
-		}
-		add("已成功处置过独立消息")
-	}
+	d.escalate(history.strikes)
 	return d
+}
+
+func (d *Decision) escalate(strikes int) {
+	if !d.CanEscalate || strikes == 0 {
+		return
+	}
+	d.Action = Mute
+	if strikes >= 2 {
+		d.Action = Ban
+	}
+	d.Reasons = append(d.Reasons, "已成功处置过独立消息")
 }
 
 type contextWindow struct {

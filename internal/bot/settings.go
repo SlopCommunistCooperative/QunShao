@@ -21,6 +21,10 @@ type Settings struct {
 	ScanBio    bool
 }
 
+func (s Settings) canModerate() bool {
+	return s.Mode == "delete" || s.Mode == "mute" || s.Mode == "ban"
+}
+
 func ParseSettings(get func(string) string) (Settings, error) {
 	s := Settings{Chats: map[int64]bool{}, Mode: get("MODE"), OCRLang: get("OCR_LANG"), LabelsPath: get("LABELS_PATH")}
 	if s.LabelsPath == "" {
@@ -29,9 +33,9 @@ func ParseSettings(get func(string) string) (Settings, error) {
 	switch s.Mode {
 	case "":
 		s.Mode = "observe"
-	case "observe", "delete", "mute", "ban":
+	case "observe", "debug", "delete", "mute", "ban":
 	default:
-		return s, errors.New("MODE must be observe, delete, mute or ban")
+		return s, errors.New("MODE must be observe, debug, delete, mute or ban")
 	}
 	s.ReviewMode = get("REVIEW_MODE")
 	switch s.ReviewMode {

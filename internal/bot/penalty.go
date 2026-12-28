@@ -31,7 +31,7 @@ func canRestrict(admin telegram.Member) bool {
 
 // Confirmations share the same message key across automatic and manual paths.
 func (b *Bot) penalize(ctx context.Context, r *review, action string, held bool) (string, error) {
-	if r.Actor <= 0 || b.cfg.Mode == "observe" {
+	if r.Actor <= 0 || !b.cfg.canModerate() {
 		return "", nil
 	}
 	if _, exists := b.violations[r.chat][r.Original]; exists {

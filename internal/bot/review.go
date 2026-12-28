@@ -261,7 +261,7 @@ func (b *Bot) findReview(m *telegram.Message) *review {
 }
 
 func (b *Bot) callback(ctx context.Context, q *telegram.CallbackQuery, tail []telegram.Update) (string, error) {
-	if !b.validCallback(q) || b.cfg.Mode == "observe" {
+	if !b.validCallback(q) || !b.cfg.canModerate() {
 		return "操作已失效。", nil
 	}
 	switch q.Data {

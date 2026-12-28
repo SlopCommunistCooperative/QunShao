@@ -218,11 +218,14 @@ func (b *Bot) handle(ctx context.Context, m *telegram.Message, edited bool) erro
 	}
 	ev := b.event(ctx, m, at, edited)
 	d := engine.Judge(ev)
+	if b.cfg.Mode == "debug" {
+		return b.debugDecision(ctx, m, ev, d)
+	}
 	if d.Action == guard.Allow {
 		return nil
 	}
 	slog.Info("decision", "chat", ev.ChatID, "message", ev.ID, "action", d.Action, "review_confidence", d.Confidence, "score", fmt.Sprintf("%.3f", d.Score), "reasons", d.Reasons)
-	if b.cfg.Mode == "observe" || !fresh(at) {
+	if !b.cfg.canModerate() || !fresh(at) {
 		return nil
 	}
 	if d.Action == guard.Review {
