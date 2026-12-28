@@ -36,3 +36,5 @@ ts	phase	decision	why	evidence	result
 2026-12-28T02:01:58Z	docker-build	分阶段编译 Go 程序，运行镜像保留证书、中英文 OCR、项目和依赖许可及语料署名	减少构建输入，排除令牌、状态文件及本地训练环境	Dockerfile, .dockerignore	Linux amd64 镜像构建和 Docker 检查通过，离线回放 8 条与本机完全一致，中文海报识别通过
 2026-12-28T02:01:58Z	docker-state	以 10001:10001 运行，用命名卷保存 /var/lib/adbot/var	保留默认纠错和挂起记录路径，重建容器后沿用数据	README.md	用临时卷验证非特权写入、原子改名及更换容器后读取，未接入 Telegram
 2026-12-28T02:15:08Z	readme-overview	首页用可复现的群聊样例展示判定和复核，完整配置迁至管理指南	方便群主先看效果再选择部署方式	README.md, docs/operations.md, docs/qunshao.svg	三条单句和八条回放核对通过，检查了文档内的 47 个本地链接、11 个配置项和桌面及手机宽度预览
+2026-12-28T02:19:05Z	readme-examples	首页用两条跟单广告展示命中和漏检，保留样本规模与结果表	让群主直接看到群哨能认出哪些话术	README.md	复跑 TestHoldout 并核对手写样例第 10、12 条
+2026-12-28T02:22:50Z	readme-style	首页改用简洁书面语，保留群聊原文和实测结果	统一产品介绍与部署说明的行文风格	README.md	复核手写样例、离线回放与文档链接
