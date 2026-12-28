@@ -27,7 +27,7 @@ def panels() -> dict[str, list[dict]]:
             for pair in [*pairs(), *release_checks()]
             for i, event in enumerate(pair[1:])
         ],
-        "独立": independent,
+        "另写": independent,
     }
 
 
@@ -55,8 +55,14 @@ def main() -> None:
             input_key(r["text"]) for r in map(json.loads, f) if r["split"] == "train"
         }
     training.discard(input_key(""))
-    print("|事件|广告|命中|建议删除广告|正常|误报|其中中高复核|误删|")
+    print("# 合成事件逐场景回放")
+    print(
+        "\n命中包含复核和删除建议。另写的 110 条事件在首次评估后用于修正规则，两组都未参与模型训练。见[版本对比与限制](validation.md)。"
+    )
     for name, rows in panels().items():
+        print(f"\n## {name}样本\n")
+        print("|事件|广告|命中|建议删除广告|正常|误报|其中中高复核|建议误删|")
+        print("|---|---:|---:|---:|---:|---:|---:|---:|")
         counts: dict[str, Counter[str]] = {}
         results = judge([r["event"] for r in rows], args.bot, args.model)
         for row, result in zip(rows, results, strict=True):
@@ -76,7 +82,9 @@ def main() -> None:
                 f"|{scene}|{c['ad']}|{c['ad_flag']}|{c['ad_delete']}|{c['normal']}|"
                 f"{c['normal_flag']}|{c['normal_hold']}|{c['normal_delete']}|"
             )
-        print(f"{name}与训练集非空输入重合 {overlaps(rows, training)} 条")
+        print(
+            f"\n正文或正文加链接与训练集非空特征集合重合 {overlaps(rows, training)} 条。"
+        )
 
 
 if __name__ == "__main__":
