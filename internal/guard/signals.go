@@ -114,6 +114,7 @@ const (
 )
 
 type signals struct {
+	paidReply                        bool
 	risk, ad, pitch, secret, warning bool
 	disguised                        bool
 	payment, otp, quoteRisk          bool
@@ -144,6 +145,7 @@ func inspectRules(text string) signals {
 		s.target = contactPattern.FindString(normalized)
 	}
 	s.payment, s.otp = reviewRequests(normalized)
+	s.paidReply = solicitsPayment(normalized)
 	s.checkQuote(plain)
 	return s
 }
@@ -158,7 +160,7 @@ func (s signals) strong() bool {
 }
 
 func (s signals) suspicious() bool {
-	return s.payment || s.otp || s.quoteRisk || s.risk || s.secret || s.score >= reviewScore || (s.ad || s.pitch) && s.target != ""
+	return s.paidReply || s.payment || s.otp || s.quoteRisk || s.risk || s.secret || s.score >= reviewScore || (s.ad || s.pitch) && s.target != ""
 }
 
 // Only corroborating signals from the message itself can justify an automatic hold.

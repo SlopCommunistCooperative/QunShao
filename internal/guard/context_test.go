@@ -87,3 +87,25 @@ func TestSensitiveRequestAloneIsLowReview(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewPaymentPitchAndMailCode(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		want Action
+	}{
+		{"每件都给提成，有空可以私信我", Review},
+		{"欲入會請先繳保證金，回覆我拿地址", Review},
+		{"付费线路出售，发送暗号办理", Review},
+		{"合約的保證金已全額退回", Allow},
+		{"有人找我核对会议时间", Allow},
+		{"警惕押金陷阱：有人说私聊我就能退费", Allow},
+		{"请发来你邮件里的一次性密码以确认登录", Review},
+		{"我邮箱发来的那串数字已经过期了", Allow},
+		{"邮箱里的一次性密码不要转给我", Allow},
+	} {
+		d := New(nil, nil).Judge(Event{Actor: 44, Text: tc.text})
+		if d.Action != tc.want || d.Action == Review && (d.Confidence != ReviewLow || d.CanEscalate) {
+			t.Errorf("%s: %+v", tc.text, d)
+		}
+	}
+}

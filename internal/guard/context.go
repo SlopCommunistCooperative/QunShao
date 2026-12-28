@@ -12,7 +12,11 @@ var (
 	nonCommercial = regexp.MustCompile(
 		`(?:反向|正向|透明|网络|網路|配置|设置|设定|本地|系统|nginx|https?|socks5?|tcp|dns)代理|代理(?:服务器|伺服器|配置|设置|設定|端口|协议|缓存|模式|转发|轉發)|` +
 			`招募(?:社区|社群|開源|开源|公益|無償|无偿)?(?:志愿|志願|志工|义工|義工)|(?:志愿者|志願者|志工|义工|義工)招募`)
-	commerce = regexp.MustCompile(`出售|售卖|售賣|销售|銷售|开通|购买|購買|付费|付費|包月|月付|年付|价格|報價|报价|租用|出租|分销|分成|佣金|有偿|报酬|酬劳|提成|日结|日薪|薪水|時薪|时薪|结算|按单|收费|元每|元起`)
+	commerce     = regexp.MustCompile(`出售|售卖|售賣|销售|銷售|开通|购买|購買|付费|付費|包月|月付|年付|价格|報價|报价|租用|出租|分销|分成|佣金|有偿|报酬|酬劳|提成|日结|日薪|薪水|時薪|时薪|结算|按单|收费|元每|元起`)
+	paidOffer    = keywords{literals: []string{"保证金", "保證金", "入会费", "押金", "赚外快", "賺外快", "计件", "按条", "按件", "佣金", "提成", "包月", "月付", "出售", "售卖", "售賣", "有偿", "有償"}}
+	privateReply = regexp.MustCompile(`(?:回覆|回复|聯絡|私聊|私信|联系|敲|找|密|戳)我|(?:给我|給我|私下)留言|(?:回|发|發|私信)(?:送|复|覆)?(?:暗号|暗號|口令)|(?:加|私聊)客服`)
+	askCode      = regexp.MustCompile(`(?:发来|發來|转来|轉來)(?:你|您|这|這|刚|剛|邮箱|郵箱|邮件|郵件|短信|簡訊)`)
+	mailCode     = regexp.MustCompile(`(?:邮箱|郵箱|邮件|郵件|簡訊|短信).{0,9}(?:那串|这串|這串|一次性|动态|動態)(?:数字|數字|密码|密碼|码|碼)`)
 
 	privateTransfer = regexp.MustCompile(`[转轉汇匯打付缴繳存].{0,12}(?:私人|个人|個人|私[账帳]|新开|新開|私下).{0,5}[卡户戶账帳賬帐]`)
 	secrecy         = regexp.MustCompile(`(?:别|別|不要|不用|无须|无需|勿).{0,9}(?:问|找|提|说|說|讲|講|告诉|告訴|知道|联系|核实|核對|核对|声张|確認|确认)|保密`)
@@ -46,10 +50,17 @@ func reviewRequests(text string) (payment, otp bool) {
 	if strings.ContainsAny(text, "位码碼令串") && passcode.MatchString(text) {
 		otp = sendTo.MatchString(text)
 	}
+	if !otp && strings.ContainsAny(text, "邮郵訊信") && mailCode.MatchString(text) {
+		otp = sendTo.MatchString(text) || askCode.MatchString(text)
+	}
 	if (payment || otp) && negativeRequest.MatchString(text) {
 		return false, false
 	}
 	return payment, otp
+}
+
+func solicitsPayment(text string) bool {
+	return paidOffer.MatchString(text) && privateReply.MatchString(text) && !negativeRequest.MatchString(text)
 }
 
 func (s *signals) checkQuote(plain string) {

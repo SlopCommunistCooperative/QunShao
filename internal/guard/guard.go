@@ -133,6 +133,9 @@ func (e *Engine) evaluate(ev Event, r *record) Decision {
 	if body.payment {
 		add("催转私人账户")
 	}
+	if body.paidReply {
+		add("付费或报酬话术引导私下联系")
+	}
 	if body.otp {
 		add("索要短信口令")
 	}
