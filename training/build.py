@@ -3,12 +3,14 @@ import bz2
 import hashlib
 import json
 import re
-import urllib.request
 from collections import Counter
 from pathlib import Path
 from zipfile import ZipFile
 
+from community import public_rows
+from community_synthetic import generate as group_examples
 from features import ROOT, features, normalize
+from sources import fetch
 from synthetic import fragments, generate
 
 SOURCES = Path(__file__).resolve().parent
@@ -39,15 +41,7 @@ def snapshot(archive: Path) -> None:
 
 
 def sms_rows():
-    path = DATA / "sms.zip"
-    if not path.exists():
-        with urllib.request.urlopen(SMS_URL, timeout=45) as request:
-            raw = request.read(1_000_000)
-        if hashlib.sha256(raw).hexdigest() != SMS_HASH:
-            raise ValueError("UCI checksum mismatch")
-        path.write_bytes(raw)
-    if hashlib.sha256(path.read_bytes()).hexdigest() != SMS_HASH:
-        raise ValueError("UCI checksum mismatch")
+    path = fetch(DATA / "sms.zip", SMS_URL, SMS_HASH, 1_000_000)
     with ZipFile(path) as archive:
         for row in archive.read("SMSSpamCollection").decode().splitlines():
             label, text = row.split("\t", 1)
@@ -65,6 +59,8 @@ def corpus():
     for line in (SOURCES / "tatoeba.tsv").read_text(encoding="utf-8").splitlines():
         _, _, text = line.split("\t")
         yield "tatoeba", "", "", 0, text
+    yield from public_rows(DATA / "community")
+    yield from (("group", *row) for row in group_examples())
 
 
 def key(text: str) -> str:
