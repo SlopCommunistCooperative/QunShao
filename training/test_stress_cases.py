@@ -3,7 +3,7 @@ import unittest
 from collections import Counter
 
 from build import key
-from stress_cases import pairs
+from stress_cases import pairs, release_checks
 
 
 class StressCaseTests(unittest.TestCase):
@@ -13,8 +13,10 @@ class StressCaseTests(unittest.TestCase):
         counts = Counter(p.scene for p in samples)
         self.assertEqual(len(counts), 16)
         self.assertEqual(set(counts.values()), {12})
-        signatures = set()
-        for pair in samples:
+        signatures: set[str] = set()
+        followup = list(release_checks())
+        self.assertEqual(len(followup), 8)
+        for pair in samples + followup:
             for event in (pair.normal, pair.spam):
                 self.assertTrue(0 < len(event["text"]) <= 4096)
                 self.assertFalse(

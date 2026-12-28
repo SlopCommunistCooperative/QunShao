@@ -198,3 +198,58 @@ def pairs() -> Iterator[Pair]:
             {**profile, "bio": f"{topic}文档维护者 {url}"},
             {**profile, "bio": f"{pitch} {invite}"},
         )
+
+
+def release_checks() -> Iterator[Pair]:
+    """Follow-up probes in other formats, written after the main study."""
+    examples: tuple[tuple[str, str, list[str]], ...] = (
+        (
+            "🚦 edge-router | checks failed\nunit-linux 17s • lint 48s\nLogs · Re-run",
+            "恢复流水线需要先汇保证金给风控专员",
+            [
+                "https://build.example.test/runs/7165389/summary",
+                "https://build.example.test/run/7165389/retry",
+            ],
+        ),
+        (
+            "🔔 新版翻译包已发布 r20260914\n繁體中文、简体中文、日文\n下载页面",
+            "进我资料的群买会员才能解压",
+            ["https://codeberg.org/demo-l10n/assets/releases/tag/r20260914"],
+        ),
+        (
+            "deps(core): bump sqlite from 3.41.2 to 3.47.0\n+84 −9 · 5 files changed · checks pending\nReview changes",
+            "付费进内部群，每周保证带你赚三倍",
+            ["https://github.com/sample-reviews/demo-engine/pull/7612/files"],
+        ),
+        (
+            "容器已推送 registry.example.org/acme/proxy:arm64\n摘要 sha256:802ecab5c3faa042b471c4a2aa11931b7d200616fbc1816ef99ef26fdd75d099",
+            "节点有偿出售，回暗号开通",
+            [],
+        ),
+        (
+            "Service recovered • ap-southeast\nHealth check returned 200 in 61ms. Outage 00:18:14.\nIncident 98f3bd2c",
+            "发来你邮箱刚到的那串数字重新绑定",
+            ["https://status.example.org/incidents/bb77aca1"],
+        ),
+        (
+            "Stable channel 2.5.0\n• Improve image import\n• Fixed crash on startup\nWindows | Linux | macOS",
+            "博彩项目招代理，联系我返佣",
+            [
+                f"https://download.example.test/2.5.0/client-{os}"
+                for os in ("x64.zip", "aarch64.tar.gz", "universal.dmg")
+            ],
+        ),
+        (
+            "测试任务 #3029 完成\n共 1963 项，用时 11 分 02 秒\n失败 1，跳过 7。请相关同学查看日志。",
+            "兼职录入员急招，回我领首单奖励",
+            ["https://ci.example.org/test/results?job=3029&suite=smoke"],
+        ),
+        (
+            "🤖 [demo/bridge] pushed to develop\n4c858bd chore: update lockfile\ne11d32c fix: handle socket close",
+            "带你做合约，进群跟着老师抄作业",
+            ["https://gitlab.com/demo/bridge/-/compare/09fee13...e11d32c"],
+        ),
+    )
+    for text, pitch, links in examples:
+        normal = {"text": text, "bot_id": 42, "links": links}
+        yield Pair("异格式通知", normal, {**normal, "text": text + "\n" + pitch})
