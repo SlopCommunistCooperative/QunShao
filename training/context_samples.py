@@ -406,6 +406,144 @@ SCENES = {
             ("想學棋的可以旁聽週六的公益課", "想接單賺錢的回一個符號，我拉你去結算群"),
         ),
     ),
+    "dependencies": Scene(
+        (
+            "Maintenance PR #82 · adjust dependency range 1.4.6 → 1.4.8\n{line}\nhttps://code.example.test/reviews/{number}",
+            "机器人合并记录\n{line}\n提交 {short}，关联问题 https://forge.example.test/merge/{number}",
+            "packages | patch updates available\nlinux-x64 build at 08:12:45\n{line}",
+        ),
+        (
+            (
+                "Update client library from v0.17.1 to v0.19.3",
+                "Buy my private license key collection",
+            ),
+            (
+                "Lock file regenerated with the new toolchain",
+                "Get unlimited activation keys in our paid chat",
+            ),
+            (
+                "No application changes in this pull request",
+                "Join the presale and deposit tokens for early access",
+            ),
+            (
+                "Review pending for the database driver",
+                "Get instant payouts for posting referral links",
+            ),
+            (
+                "Bump development dependencies and rerun tests",
+                "Daily trading calls in the private group for a fee",
+            ),
+            ("不兼容旧版本的改动已在变更记录注明", "内部定制包出售，点名字谈价"),
+            ("待维护者签名后自动合并", "廉价版卡密上架，看个人资料选购"),
+            ("僅更新測試框架與範例", "每套收八十，想買看暱稱進群"),
+        ),
+    ),
+    "incident": Scene(
+        (
+            "Monitoring · node sjc-02\nHTTP status=503 elapsed 00:09:38\n{line}\nhttps://status.example.test/{short}/events",
+            "Uptime summary · 99.95%\nRequest ID {sha}\n{line}",
+            "值班简报 {number}\n{line}\n历史记录 https://grafana.example.test/alerts/{number}",
+        ),
+        (
+            (
+                "Health checks passed after a restart",
+                "For priority recovery send your account secret to my DM",
+            ),
+            (
+                "The service is operational again",
+                "Pay the support fee to my personal wallet now",
+            ),
+            (
+                "Response time dropped from 821 ms to 37 ms",
+                "Deposit cash to get access to the new channel",
+            ),
+            (
+                "HTTP 200 received at 10:42:51 UTC",
+                "Join our paid room to get insider trading alerts",
+            ),
+            (
+                "Duration 21 minutes, one region affected",
+                "Double your coins today with my referral code",
+            ),
+            ("超时已自行恢复，无需人工操作", "要恢复访问必须先给我转五十元"),
+            ("服务监控有一次误报，触发原因正在排查", "马上交保护费给专员才能恢复权限"),
+            ("這次告警只涉及測試節點", "快來本人主頁買機房專線"),
+        ),
+    ),
+    "terminal": Scene(
+        (
+            "终端报错\n{line}\nrun={number} exit=1",
+            "跟踪输出\n{line}\n镜像标签 rc-{short}\n日志在 https://paste.example.test/{sha}",
+            "部署时出现这段提示\n{line}\n还有人遇到吗",
+        ),
+        (
+            ("Go module download timed out", "买独享跳板机找我拿折扣"),
+            ("Unhandled exception in background worker", "招远程水军，按发帖数付钱"),
+            ("Package manager returned exit code 128", "推广付费系统，扫码购买"),
+            (
+                "permission denied while reading config",
+                "私有插件打包卖，看我头像有联系方式",
+            ),
+            ("warning: remote branch has diverged", "付费教你轻松挣零花，留言我来拉人"),
+            (
+                "Docker build failed at step 7 of 12",
+                "我有一套内部代购方案，购买入口在简介",
+            ),
+            ("TLS connection closed by peer", "超低价出售独立服务器，打我签名的号码"),
+            ("nginx upstream 502 Bad Gateway", "低价租用中转节点来找我"),
+        ),
+    ),
+    "club": Scene(
+        (
+            "线下聚会通知 · 周六下午\n{line}\nhttps://events.example.test/calendar/{number}",
+            "译者社区公告\n{line}\n时间有变化会再发通知",
+            "公益讲座更新 {short}\n{line}\n档案 https://talk.example.test/{number}",
+        ),
+        (
+            ("欢迎有空的朋友来现场帮忙布置椅子", "想跟老师赚钱就买我的入门资料"),
+            ("报名后不能到场请及时取消", "先把报名款打给我再通知上岗"),
+            ("报名表不需要身份证号", "入职押金打给组长就能拿任务"),
+            ("会后会把录像整理好发出来", "付费交流名额有限，回私聊给你打折"),
+            ("活動免費，毋須提供銀行資料", "推廣每拉一個人可領現金，來我群報名"),
+            ("需要两名志愿者负责同声传译", "按条付钱，想接推广任务的回我"),
+            ("活动资料可直接下载，不需要注册", "出售群发渠道，详情点个人名片"),
+            ("还差一个同学帮忙做会议记录", "下载收费课程先转钱给值班群主"),
+        ),
+    ),
+    "member_intro": Scene(
+        (
+            "欢迎新成员 · 简介 {line}",
+            "周末分享\n{line}\nhttps://t.me/fixture_{short}",
+            "{line}  @demo_{short}",
+        ),
+        (
+            ("我做社区翻译和文档校对", "想看实盘操作来我收费群"),
+            ("业余爱好是骑行摄影", "一对一指导跟投，先交学费"),
+            ("公开笔记在个人博客同步更新", "主页出租账号，按月收款"),
+            ("读书会的签到表由我维护", "有偿领资源的看头像那行小字"),
+            ("群里技术问题可以直接提", "灰色项目想挣快钱的找我开通"),
+            ("欢迎指出插件里的错误", "私房合集打包出售，入口看图"),
+            ("今天轮到我发社群周刊", "扫码交钱解锁内部预测"),
+            ("繁體版手冊有我參與校對", "接單代儲，找我報價"),
+        ),
+    ),
+    "accounts": Scene(
+        (
+            "对账备注 {number}\n{line}",
+            "发票和付款记录\n{line}\n月底统一处理",
+            "关于项目费用的说明\n{line}\n工单 https://desk.example.test/issues/{number}",
+        ),
+        (
+            ("原来的收款账号未作变更", "原账户作废，今天先打我自己的新卡，保持低调"),
+            ("私人账户不能用来支付合同款", "先把钱汇入私账，千万不要让主管知道"),
+            ("转账信息另请电话确认", "付款走我新开的户，赶紧打过来，财务那边我来处理"),
+            ("变更账户要双方盖章后才能生效", "收款改到私人卡，别跟公司核对"),
+            ("禁止在群里公开员工银行卡号", "麻烦直接扫我个人收款码，别问部门负责人"),
+            ("款項入賬後請保留回條", "貨款今天要改匯個人戶，先別讓同事知道"),
+            ("查到陌生的代收请求请联系会计", "情况特殊，暂时付我朋友账户，事后再说"),
+            ("差旅报销今天统一打款", "先借我笔钱，来不及解释，私下转完删记录"),
+        ),
+    ),
 }
 
 
